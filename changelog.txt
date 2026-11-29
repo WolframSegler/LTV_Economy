@@ -1,6 +1,6 @@
 Version 0.5.0-beta | NOT SAVE COMPATIBLE
 - Reset your LunaLib settings for this mod.
-- Switched to NativeUI (formerly WrapUI) v0.5.1 for this update. Previous versions will not work.
+- Switched to NativeUI (formerly WrapUI) for this update. Previous versions will not work.
 - Now compatible with the Demand Indicators mod.
 - New worker pool icon and mod icon by Sakura.
 - Replaced some AI slop assets with actual art.
