@@ -61,26 +61,22 @@ public final class MarketPopulationData implements Serializable, MarketImmigrati
         this.marketID = marketID;
         readResolve();
 
-        try {
-            for (PolicySpec spec : PolicyConfig.map.values()) {
-                final MarketPolicy policy = (MarketPolicy) RolfLectionUtil.instantiateClass(
-                    RolfLectionUtil.getConstructor(spec.marketPolicyClass, null)
-                );
-                policies.add(policy);
-                policy.spec = spec;
-                policy.id = spec.id;
-            }
+        for (PolicySpec spec : PolicyConfig.map.values()) {
+            final MarketPolicy policy = (MarketPolicy) RolfLectionUtil.instantiateClass(
+                RolfLectionUtil.getConstructor(spec.marketPolicyClass, null)
+            );
+            policies.add(policy);
+            policy.spec = spec;
+            policy.id = spec.id;
+        }
 
-            for (EventSpec spec : EventConfig.map.values()) {
-                final MarketEvent event = (MarketEvent) RolfLectionUtil.instantiateClass(
-                    RolfLectionUtil.getConstructor(spec.marketEventClass, null)
-                );
-                events.add(event);
-                event.spec = spec;
-                event.id = spec.id;
-            }
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to assign policies to "+marketID+". ", e);
+        for (EventSpec spec : EventConfig.map.values()) {
+            final MarketEvent event = (MarketEvent) RolfLectionUtil.instantiateClass(
+                RolfLectionUtil.getConstructor(spec.marketEventClass, null)
+            );
+            events.add(event);
+            event.spec = spec;
+            event.id = spec.id;
         }
     }
 

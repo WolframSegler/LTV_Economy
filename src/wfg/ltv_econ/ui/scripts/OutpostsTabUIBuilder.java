@@ -158,15 +158,11 @@ public final class OutpostsTabUIBuilder extends AbstractTabButtonInjector {
         for (Object field : RolfLectionUtil.getAllFields(OutpostItemRow.class)) {
             final Class<?> type = RolfLectionUtil.getFieldType(field);
             if (type.getEnclosingClass() == OutpostItemRow.class) {
-                try {
-                    final long length = RolfLectionUtil.getAllFields(type).stream()
-                        .filter(e -> MarketAPI.class.isAssignableFrom(
-                            RolfLectionUtil.getFieldType(e)
-                        )).count();
-                    if (length == 1) return field;
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
+                final long length = RolfLectionUtil.getAllFields(type).stream()
+                    .filter(e -> MarketAPI.class.isAssignableFrom(
+                        RolfLectionUtil.getFieldType(e)
+                    )).count();
+                if (length == 1) return field;
             }
         }
         return null;
