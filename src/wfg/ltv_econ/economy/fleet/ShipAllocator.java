@@ -10,16 +10,15 @@ import com.fs.starfarer.api.combat.ShieldAPI.ShieldType;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI.ShipTypeHints;
-import com.fs.starfarer.api.impl.campaign.command.WarSimScript;
 import com.fs.starfarer.api.impl.campaign.command.WarSimScript.LocationDanger;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
 
 import wfg.ltv_econ.config.EconConfig;
 import wfg.ltv_econ.economy.fleet.PatrolFleetRouteManager.PatrolMission;
+import wfg.ltv_econ.economy.raids.SystemDangerCache;
 import wfg.native_ui.util.ArrayMap;
 
 import java.util.ArrayList;
-import java.util.ConcurrentModificationException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -70,16 +69,14 @@ public class ShipAllocator {
 
     public static final LocationDanger getHighestLocationDangerInRoute(final String factionID, final StarSystemAPI src, final StarSystemAPI dest) {
         LocationDanger danger = LocationDanger.NONE;
-        try {
-            if (src != null) {
-                final LocationDanger d = WarSimScript.getDangerFor(factionID, src);
-                if (d.ordinal() > danger.ordinal()) danger = d;
-            }
-            if (dest != null) {
-                final LocationDanger d = WarSimScript.getDangerFor(factionID, dest);
-                if (d.ordinal() > danger.ordinal()) danger = d;
-            }
-        } catch (ConcurrentModificationException | NullPointerException e) {}
+        if (src != null) {
+            final LocationDanger d = SystemDangerCache.get(factionID, src);
+            if (d.ordinal() > danger.ordinal()) danger = d;
+        }
+        if (dest != null) {
+            final LocationDanger d = SystemDangerCache.get(factionID, dest);
+            if (d.ordinal() > danger.ordinal()) danger = d;
+        }
 
         return danger;
     } 
