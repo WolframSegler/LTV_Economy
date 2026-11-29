@@ -1,5 +1,6 @@
 package wfg.ltv_econ.util.wrappers;
 
+import com.fs.starfarer.api.campaign.econ.CommodityOnMarketAPI;
 import com.fs.starfarer.api.combat.MutableStat;
 import com.fs.starfarer.api.combat.MutableStatWithTempMods;
 import com.fs.starfarer.api.combat.StatBonus;
@@ -9,11 +10,11 @@ import com.fs.starfarer.campaign.econ.MarketDemand;
 import com.fs.starfarer.campaign.econ.PriceCalculator;
 import com.fs.starfarer.campaign.econ.reach.CommodityMarketData;
 
-import rolflectionlib.util.RolfLectionUtil;
 import wfg.ltv_econ.economy.commodity.CommodityCell;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
+import wfg.utils.RuntimeOnly;
 
-public final class CommodityOnMarketWrapper extends CommodityOnMarket {
+public final class CommodityOnMarketWrapper extends CommodityOnMarket implements RuntimeOnly {
 
     final CommodityOnMarket org;
 
@@ -23,27 +24,24 @@ public final class CommodityOnMarketWrapper extends CommodityOnMarket {
     }
 
     // MODIFIED FUNCTIONS
+    
     public int getDeficitQuantity() {
-        final CommodityCell cell = EconomyEngine.instance().getComCell(getId(), getMarket().getId());
+        if (((CommodityOnMarketAPI)this).getCommodity().isNonEcon()) return org.getDeficitQuantity();
+        final CommodityCell cell = EconomyEngine.instance().getOrCreateComCell(getId(), getMarket());
         if (cell == null) return org.getDeficitQuantity();
 
-        return (int) cell.getStoredDeficit();
+        return (int) Math.max(0d, cell.getStoredDeficit() - getCombinedTradeModQuantity() - cell.getExcessOverDeficitThreshold());
     }
 
     public int getExcessQuantity() {
-        final CommodityCell cell = EconomyEngine.instance().getComCell(getId(), getMarket().getId());
+        if (((CommodityOnMarketAPI)this).getCommodity().isNonEcon()) return org.getDeficitQuantity();
+        final CommodityCell cell = EconomyEngine.instance().getOrCreateComCell(getId(), getMarket());
         if (cell == null) return org.getExcessQuantity();
 
-        return (int) cell.getStoredExcess();
+        return (int) Math.max(0d, cell.getStoredExcess() + getCombinedTradeModQuantity() - cell.getShortfallToExportFloor());
     }
 
-
-    // WRAPPER DELEGATORS
-    @SuppressWarnings("all")
-    Object readResolve() {
-        return RolfLectionUtil.getMethodDeclaredAndInvokeDirectly(
-            "readResolve", org);
-    }
+    // UNMODIFIED FUNCTIONS
 
     public CommodityMarketData getCommodityMarketData() {
         return org.getCommodityMarketData();

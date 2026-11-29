@@ -12,6 +12,7 @@ import wfg.ltv_econ.economy.PlayerFactionSettings;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
 import wfg.ltv_econ.economy.fleet.LtvEconFleetRouteManager;
 import wfg.ltv_econ.economy.fleet.PatrolFleetRouteManager;
+import wfg.ltv_econ.economy.raids.SystemDangerCache;
 import wfg.ltv_econ.economy.registry.MarketFinanceRegistry;
 import wfg.ltv_econ.economy.registry.WorkerPoolRegistry;
 import wfg.ltv_econ.economy.registry.WorkerRegistry;
@@ -29,6 +30,9 @@ public class LtvEconSaveData implements Serializable {
     public final LtvEconFleetRouteManager econRouteManager;
     public final PatrolFleetRouteManager patrolRouteManager;
 
+    // NON-SERIALIZABLE DATA
+    public transient SystemDangerCache systemDangerCache;
+
     private LtvEconSaveData() {
         instance = this;
         playerFactionSettings = new PlayerFactionSettings();
@@ -38,6 +42,10 @@ public class LtvEconSaveData implements Serializable {
         economyEngine = new EconomyEngine();
         econRouteManager = new LtvEconFleetRouteManager();
         patrolRouteManager = new PatrolFleetRouteManager();
+    }
+    
+    private final void setTransientData() {
+        systemDangerCache = new SystemDangerCache();
     }
 
     public static final LtvEconSaveData loadInstance(boolean forceRefresh, boolean newGame) {
@@ -54,6 +62,7 @@ public class LtvEconSaveData implements Serializable {
                 Global.getLogger(EconomyEngine.class).info("LtvEconomySaveData constructed");
             }
         }
+        data.setTransientData();
         instance = data;
 
         // SETUP
@@ -66,6 +75,8 @@ public class LtvEconSaveData implements Serializable {
         sector.getListenerManager().addListener(data.economyEngine, true);
         sector.addTransientScript(data.economyEngine);
         sector.addTransientScript(data.econRouteManager);
+        sector.addTransientScript(data.patrolRouteManager);
+        sector.addTransientScript(data.systemDangerCache);
 
         StaticData.loadData(data);
 

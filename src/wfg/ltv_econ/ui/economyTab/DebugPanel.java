@@ -21,9 +21,10 @@ import wfg.ltv_econ.economy.commodity.CommodityDomain;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
 import wfg.ltv_econ.economy.engine.EconomyInfo;
 import wfg.ltv_econ.economy.fleet.ShipProductionManager;
-import wfg.ltv_econ.economy.planning.IndustryMatrix;
+import wfg.ltv_econ.economy.planning.ProductionMatrix;
 import wfg.ltv_econ.industry.IndustryIOs;
 import wfg.ltv_econ.industry.Manufacturing;
+import wfg.ltv_econ.ui.economyTab.industryBalancer.IndustryBalancerHolo;
 import wfg.native_ui.internal.ui.core.UIContainer;
 import wfg.native_ui.ui.core.UIBuildableAPI;
 import wfg.native_ui.ui.widget.Button;
@@ -74,7 +75,7 @@ public final class DebugPanel extends UIContainer implements UIBuildableAPI {
             final CallbackRunnable<Button> run = (btn) -> {
                 final long startTime = System.nanoTime();
 
-                IndustryMatrix.invalidate();
+                ProductionMatrix.invalidate();
                 engine.fakeAdvanceWithAssignWorkers();
 
                 final long endTime = System.nanoTime();
@@ -167,8 +168,8 @@ public final class DebugPanel extends UIContainer implements UIBuildableAPI {
 
         { // LOG ECONOMY INFO
             final CallbackRunnable<Button> run = (btn) -> {
-                engine.logger.logEconomySnapshot();
-                engine.logger.logCreditsSnapshot();
+                engine.mLogger.logEconomySnapshot();
+                engine.mLogger.logCreditsSnapshot();
             };
             final Button button = new Button(BUTTON_W, BUTTON_H,
                 str("uiBtnTitleLogEconInfo"), Fonts.DEFAULT_SMALL, run
@@ -231,7 +232,7 @@ public final class DebugPanel extends UIContainer implements UIBuildableAPI {
             };
         }
 
-        { // SHIP ALLOCATION
+        { // LOG MARKETS WITH MANUFACTURING
             final CallbackRunnable<Button> run = (btn) -> {
                 final List<MarketAPI> markets = EconomyInfo.getMarketsCopy();
                 markets.removeIf(m -> m.getIndustry(Manufacturing.id) == null);
@@ -242,6 +243,25 @@ public final class DebugPanel extends UIContainer implements UIBuildableAPI {
             );
             add(button).inTL(opad, SECTION_I + pad*20 + lblH + BUTTON_H*9);
         }
+
+        { // SHOW THE INDUSTRY BALANCER DIALOG
+            final CallbackRunnable<Button> run = (btn) -> {
+                final IndustryBalancerHolo holo = new IndustryBalancerHolo();
+                holo.showBalancerDialog(true);
+            };
+            final Button button = new Button(BUTTON_W, BUTTON_H,
+                str("uiBtnTitleIndustryBalancer"), Fonts.DEFAULT_SMALL, run
+            );
+            add(button).inTL(opad, SECTION_I + pad*22 + lblH + BUTTON_H*10);
+        }
+
+        { // LOG PRODUCTION MATRIX
+            final CallbackRunnable<Button> run = (btn) -> ProductionMatrix.logProductionMatrix();
+            final Button button = new Button(BUTTON_W, BUTTON_H,
+                str("uiBtnTitleLogProdMatrix"), Fonts.DEFAULT_SMALL, run
+            );
+            add(button).inTL(opad, SECTION_I + pad*24 + lblH + BUTTON_H*11);
+        }   
         }
     }
 }

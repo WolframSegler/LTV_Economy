@@ -12,7 +12,6 @@ import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.ButtonAPI;
 import com.fs.starfarer.api.ui.Fonts;
-import com.fs.starfarer.api.ui.UIComponentAPI;
 import com.fs.starfarer.api.ui.UIPanelAPI;
 import com.fs.starfarer.campaign.CampaignEngine;
 import com.fs.starfarer.campaign.command.CommandTabData;
@@ -25,10 +24,11 @@ import rolflectionlib.util.RolfLectionUtil;
 import wfg.ltv_econ.ui.factionTab.FactionManagementPanel;
 import wfg.ltv_econ.ui.outpostsTab.ColonyPopulationTable;
 import wfg.ltv_econ.ui.outpostsTab.FactionResourcesTable;
-import wfg.ltv_econ.ui.reusable.AbstractTabButtonInjector;
 import wfg.ltv_econ.util.wrappers.MarketWrapper;
+import wfg.native_ui.ui.core.UIElementAPI;
 import wfg.native_ui.ui.widget.Button;
 import wfg.native_ui.ui.widget.Button.CutStyle;
+import wfg.utils.ui.AbstractTabButtonInjector;
 
 public final class OutpostsTabUIBuilder extends AbstractTabButtonInjector {
     private static final Object outpostRowMarketWrapperField = findMarketHolder();
@@ -53,7 +53,7 @@ public final class OutpostsTabUIBuilder extends AbstractTabButtonInjector {
         return str("uiTableFaction");
     }
 
-    protected UIComponentAPI createCustomComponent(UIPanelAPI parent) {
+    protected UIElementAPI createContent() {
         return new FactionManagementPanel();
     }
 
@@ -70,16 +70,16 @@ public final class OutpostsTabUIBuilder extends AbstractTabButtonInjector {
     private final void addColonyInfoButtons(final UIPanelAPI colonyPanel) {
         final UITable marketTable = (UITable) RolfLectionUtil.getAllVariables(colonyPanel).stream()
             .filter(e -> e instanceof UITable).findFirst().get();
-        final ButtonAPI anchor = (ButtonAPI) RolfLectionUtil.getAllVariables(colonyPanel).stream()
+        final ButtonAPI anchor = colonyPanel.getChildrenCopy2().stream()
             .filter(e -> e instanceof ButtonAPI).map(e -> (ButtonAPI) e)
-            .filter(e -> e.getText() != null && e.getText().contains("Manage administrators"))
+            .filter(e -> e.getPosition().getHeight() == 24f)
             .findFirst().get();
 
         final int tableH = (int) marketTable.getHeight() + 2;
         final ColonyPopulationTable popTable = new ColonyPopulationTable(tableH);
         final FactionResourcesTable facTable = new FactionResourcesTable(tableH);
-        colonyPanel.addComponent(popTable).inTL(1, opad + 1);
-        colonyPanel.addComponent(facTable).inTL(1, opad + 1);
+        popTable.attachTo(colonyPanel).inTL(1, opad + 1);
+        facTable.attachTo(colonyPanel).inTL(1, opad + 1);
         popTable.setOpacity(0f);
         facTable.setOpacity(0f);
 
@@ -132,9 +132,9 @@ public final class OutpostsTabUIBuilder extends AbstractTabButtonInjector {
         showPopButton.setShortcutAndAppendToText(Keyboard.KEY_A);
         showFacButton.setShortcutAndAppendToText(Keyboard.KEY_S);
 
-        colonyPanel.addComponent(showColoniesButton).belowMid(anchor, opad);
-        colonyPanel.addComponent(showPopButton).belowMid(showColoniesButton, opad);
-        colonyPanel.addComponent(showFacButton).belowMid(showPopButton, opad);
+        showColoniesButton.attachTo(colonyPanel).belowMid(anchor, opad);
+        showPopButton.attachTo(colonyPanel).belowMid(showColoniesButton, opad);
+        showFacButton.attachTo(colonyPanel).belowMid(showPopButton, opad);
 
         showColoniesButton.setChecked(true);
     }
@@ -158,15 +158,11 @@ public final class OutpostsTabUIBuilder extends AbstractTabButtonInjector {
         for (Object field : RolfLectionUtil.getAllFields(OutpostItemRow.class)) {
             final Class<?> type = RolfLectionUtil.getFieldType(field);
             if (type.getEnclosingClass() == OutpostItemRow.class) {
-                try {
-                    final long length = RolfLectionUtil.getAllFields(type).stream()
-                        .filter(e -> MarketAPI.class.isAssignableFrom(
-                            RolfLectionUtil.getFieldType(e)
-                        )).count();
-                    if (length == 1) return field;
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
+                final long length = RolfLectionUtil.getAllFields(type).stream()
+                    .filter(e -> MarketAPI.class.isAssignableFrom(
+                        RolfLectionUtil.getFieldType(e)
+                    )).count();
+                if (length == 1) return field;
             }
         }
         return null;

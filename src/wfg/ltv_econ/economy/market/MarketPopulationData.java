@@ -1,4 +1,4 @@
-package wfg.ltv_econ.economy;
+package wfg.ltv_econ.economy.market;
 
 import static wfg.ltv_econ.constant.strings.LocalizedStrings.*;
 
@@ -16,11 +16,11 @@ import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.impl.campaign.population.PopulationComposition;
 
 import rolflectionlib.util.RolfLectionUtil;
-import wfg.ltv_econ.config.PolicyConfigLoader.PolicyConfig;
-import wfg.ltv_econ.config.PolicyConfigLoader.PolicySpec;
 import wfg.ltv_econ.config.EconConfig;
 import wfg.ltv_econ.config.EventConfig;
 import wfg.ltv_econ.config.EventConfig.EventSpec;
+import wfg.ltv_econ.config.loader.PolicyConfigLoader.PolicyConfig;
+import wfg.ltv_econ.config.loader.PolicyConfigLoader.PolicySpec;
 import wfg.ltv_econ.economy.commodity.CommodityCell;
 import wfg.ltv_econ.economy.commodity.CommodityDomain;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
@@ -29,7 +29,7 @@ import wfg.ltv_econ.intel.market.events.MarketEvent;
 import wfg.ltv_econ.intel.market.policies.MarketPolicy;
 import wfg.native_ui.util.Arithmetic;
 
-public class MarketPopulationData implements Serializable, MarketImmigrationModifier {
+public final class MarketPopulationData implements Serializable, MarketImmigrationModifier {
     public final String marketID;
     public transient MarketAPI market;
 
@@ -61,26 +61,22 @@ public class MarketPopulationData implements Serializable, MarketImmigrationModi
         this.marketID = marketID;
         readResolve();
 
-        try {
-            for (PolicySpec spec : PolicyConfig.map.values()) {
-                final MarketPolicy policy = (MarketPolicy) RolfLectionUtil.instantiateClass(
-                    RolfLectionUtil.getConstructor(spec.marketPolicyClass, null)
-                );
-                policies.add(policy);
-                policy.spec = spec;
-                policy.id = spec.id;
-            }
+        for (PolicySpec spec : PolicyConfig.map.values()) {
+            final MarketPolicy policy = (MarketPolicy) RolfLectionUtil.instantiateClass(
+                RolfLectionUtil.getConstructor(spec.marketPolicyClass, null)
+            );
+            policies.add(policy);
+            policy.spec = spec;
+            policy.id = spec.id;
+        }
 
-            for (EventSpec spec : EventConfig.map.values()) {
-                final MarketEvent event = (MarketEvent) RolfLectionUtil.instantiateClass(
-                    RolfLectionUtil.getConstructor(spec.marketEventClass, null)
-                );
-                events.add(event);
-                event.spec = spec;
-                event.id = spec.id;
-            }
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to assign policies to "+marketID+". ", e);
+        for (EventSpec spec : EventConfig.map.values()) {
+            final MarketEvent event = (MarketEvent) RolfLectionUtil.instantiateClass(
+                RolfLectionUtil.getConstructor(spec.marketEventClass, null)
+            );
+            events.add(event);
+            event.spec = spec;
+            event.id = spec.id;
         }
     }
 

@@ -9,15 +9,15 @@ import java.awt.Color;
 import com.fs.starfarer.api.campaign.PlanetAPI;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.Fonts;
 import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
-import com.fs.starfarer.api.ui.UIPanelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI.PlanetInfoParams;
 
-import wfg.ltv_econ.economy.MarketPopulationData;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
+import wfg.ltv_econ.economy.market.MarketPopulationData;
 import wfg.ltv_econ.economy.registry.WorkerPoolRegistry;
 import wfg.ltv_econ.ui.marketInfo.dialogs.ManagePopulationDialog;
 import wfg.ltv_econ.ui.marketInfo.population.CohesionPair;
@@ -28,23 +28,25 @@ import wfg.native_ui.internal.ui.core.UIContainer;
 import wfg.native_ui.ui.ComponentFactory;
 import wfg.native_ui.ui.component.BackgroundComp;
 import wfg.native_ui.ui.component.NativeComponents;
-import wfg.native_ui.ui.functional.ClickHandler;
+import wfg.native_ui.ui.core.UIContainerAPI;
 import wfg.native_ui.ui.core.UIElementFlags.HasBackground;
 import wfg.native_ui.ui.table.SortableTable;
-import wfg.native_ui.ui.table.SortableTable.TableRow;
-import wfg.native_ui.ui.table.SortableTable.cellAlg;
+import wfg.native_ui.ui.table.SortableTable.CellAlg;
+import wfg.native_ui.ui.table.SortableTable.ColumnData;
+import wfg.native_ui.ui.table.SortableTable.RowData;
 import wfg.native_ui.util.NumFormat;
 
 public final class ColonyPopulationTable extends UIContainer implements HasBackground {
     static final int PANEL_W = 935;
 
-    private static final PlanetInfoParams params = new PlanetInfoParams();
-    static {
-        params.showName = true;
-        params.showConditions = false;
-        params.showHazardRating = false;
-        params.scaleEvenWhenShowingName = true;
-    }
+    private static final PlanetInfoParams params = new PlanetInfoParams() {
+        {
+            showName = true;
+            showConditions = false;
+            showHazardRating = false;
+            scaleEvenWhenShowingName = true;
+        }
+    };
 
     private final BackgroundComp bg = comp().get(NativeComponents.BACKGROUND);
 
@@ -63,73 +65,86 @@ public final class ColonyPopulationTable extends UIContainer implements HasBackg
         final int iconW = 120;
         
         clearChildren();
-        final SortableTable table = new SortableTable(getWidth(), getHeight(), 18, rowH);
+        final SortableTable table = new SortableTable(getWidth(), getHeight(), 18, rowH) {
+            @Override
+            protected String getEmptyMessage() {
+                return str("uiNoStaticAssets");
+            }
+        };
 
         table.addHeaders(
-            str("uiTableColonyNameTitle"), nameW + pad, null, false, false, -1,
-            str("uiTableSize"), 70, null, false, false, -1,
-            str("marketPopDataHealthTxt"), iconW, str("uiTpTxtShortHealth"), false, false, -1,
-            str("marketPopDataHappinessTxt"), iconW, str("uiTpTxtShortHappiness"), false, false, -1,
-            str("marketPopDataCohesionShortTxt"), iconW, str("uiTpTxtShortCohesion"), false, false, -1,
-            str("marketPopDataConsciousnessShort"), iconW, str("uiTpTxtShortClassConsciousness"), false, false, -1,
-            str("uiTableCreditReserves"), 100, str("uiTableTpTxtCreditReserves"), false, false, -1,
-            str("uiTableEmployment"), 112, str("uiTableTpTxtEmployment"), false, false, -1
+            new ColumnData(str("uiTableColonyNameTitle"), nameW + pad, null, true, false, false, -1),
+            new ColumnData(str("uiTableSize"), 70, null, true, false, false, -1),
+            new ColumnData(str("marketPopDataHealthTxt"), iconW, str("uiTpTxtShortHealth"), true, false, false, -1),
+            new ColumnData(str("marketPopDataHappinessTxt"), iconW, str("uiTpTxtShortHappiness"), true, false, false, -1),
+            new ColumnData(str("marketPopDataCohesionShortTxt"), iconW, str("uiTpTxtShortCohesion"), true, false, false, -1),
+            new ColumnData(str("marketPopDataConsciousnessShort"), iconW, str("uiTpTxtShortClassConsciousness"), true, false, false, -1),
+            new ColumnData(str("uiTableCreditReserves"), 100, str("uiTableTpTxtCreditReserves"), true, false, false, -1),
+            new ColumnData(str("uiTableEmployment"), 112, str("uiTableTpTxtEmployment"), true, false, false, -1)
         );
 
-        if (engine.getMarketPopulationData().size() > 0) {
-            for (MarketPopulationData data : engine.getMarketPopulationData().values()) {
-                final UIPanelAPI namePanel = new UIContainer(nameW, rowH);
-                final TooltipMakerAPI nameTp = ComponentFactory.createTooltip(nameW, false);
-                final MarketAPI market = data.market;
-                final SectorEntityToken entity = market.getPrimaryEntity();
-    
-                if (entity instanceof PlanetAPI) {
-                    nameTp.showPlanetInfo(market.getPlanetEntity(), nameW, rowH, params, 0f);
-                } else {
-                    nameTp.addImage(entity.getCustomEntitySpec().getIconName(), nameW, rowH, 0f);
-                    final LabelAPI lbl = nameTp.addPara(market.getName(), 0f);
-                    lbl.autoSizeToWidth(nameW).inBL(0f, pad);
-                    lbl.setAlignment(Alignment.MID);
-                }
-                ComponentFactory.addTooltip(nameTp, rowH, false, namePanel);
-    
-                final int iconS = rowH/3;
-                final int PairW = iconW - opad;
-                final HealthPair healthPair = new HealthPair(PairW, iconS, data, base, null);
-                final HappinessPair happinessPair = new HappinessPair(PairW, iconS, data, base, null);
-                final CohesionPair cohesionPair = new CohesionPair(PairW, iconS, data, base, null);
-                final ConsciousnessPair consciousnessPair = new ConsciousnessPair(PairW, iconS, data, base, null);
+        for (MarketPopulationData data : engine.getMarketPopulationData().values()) {
+            final UIContainerAPI colonyPanel = new UIContainer(nameW, rowH);
+            final MarketAPI market = data.market;
 
-                final var cond = WorkerPoolRegistry.get(market);
-                final int employment = Math.round(100f - cond.getFreeWorkerRatio()*100f);
+            colonyPanel.add(getPlanetInfoContainer(market, nameW, rowH));
 
-                final long credits = engine.getCredits(data.marketID);
-                final Color creditColor = credits < 0l ? negative : highlight;
+            final int iconS = rowH/3;
+            final int PairW = iconW - opad;
+            final HealthPair healthPair = new HealthPair(PairW, iconS, data, base, null);
+            final HappinessPair happinessPair = new HappinessPair(PairW, iconS, data, base, null);
+            final CohesionPair cohesionPair = new CohesionPair(PairW, iconS, data, base, null);
+            final ConsciousnessPair consciousnessPair = new ConsciousnessPair(PairW, iconS, data, base, null);
 
-                table.addCell(namePanel, cellAlg.LEFT, market.getDaysInExistence(), null);
-                table.addCell(market.getSize(), cellAlg.MID, null, null);
-                table.addCell(healthPair, cellAlg.LEFTOPAD, data.getHealth(), null);
-                table.addCell(happinessPair, cellAlg.LEFTOPAD, data.getHappiness(), null);
-                table.addCell(cohesionPair, cellAlg.LEFTOPAD, data.getSocialCohesion(), null);
-                table.addCell(consciousnessPair, cellAlg.LEFTOPAD, data.getClassConsciousness(), null);
-                table.addCell(NumFormat.formatCredit(credits), cellAlg.MID, credits, creditColor);
-                table.addCell(employment + "%", cellAlg.MID, employment, null);
+            final var cond = WorkerPoolRegistry.get(market);
+            final int employment = Math.round(100f - cond.getFreeWorkerRatio()*100f);
 
-                final ClickHandler<TableRow> run = (row, isLeftClick) -> {
-                    final ManagePopulationDialog dialogPanel = new ManagePopulationDialog(market);
-                    dialogPanel.show(0.3f, 0.3f);
-                };
-    
-                table.pushRow(null, null, run, null, null, null);
-            }
-        } else {
-            final LabelAPI lbl = settings.createLabel(str("uiNoStaticAssets"), Fonts.DEFAULT_SMALL);
-            lbl.setColor(base);
-            table.add(lbl).inMid();
+            final long credits = engine.getCredits(data.marketID);
+            final Color creditColor = credits < 0l ? negative : highlight;
+
+            table.addRow(new RowData()
+                .cell(colonyPanel, CellAlg.LEFT, market.getDaysInExistence(), null)
+                .cell(market.getSize(), CellAlg.MID, null, null)
+                .cell(healthPair, CellAlg.LEFTOPAD, data.getHealth(), null)
+                .cell(happinessPair, CellAlg.LEFTOPAD, data.getHappiness(), null)
+                .cell(cohesionPair, CellAlg.LEFTOPAD, data.getSocialCohesion(), null)
+                .cell(consciousnessPair, CellAlg.LEFTOPAD, data.getClassConsciousness(), null)
+                .cell(NumFormat.formatCredit(credits), CellAlg.MID, credits, creditColor)
+                .cell(employment + "%", CellAlg.MID, employment, null)
+                .onClicked((row, isLeftClick) -> new ManagePopulationDialog(market).show(0.3f, 0.3f))
+            );
         }
 
         table.outline.enabled = true;
         add(table).inTL(0f, 0f);
         table.sortRows(0, false);
+    }
+
+    public static final TooltipMakerAPI getPlanetInfoContainer(final MarketAPI market, float width, float height) {
+        final TooltipMakerAPI nameTp = ComponentFactory.createTooltip(width, false);
+        final SectorEntityToken entity = market.getPrimaryEntity();
+
+        if (entity instanceof PlanetAPI planet) {
+            nameTp.showPlanetInfo(planet, width, height, params, 0f);
+            nameTp.getPrev().getPosition().inTMid(0f);
+        } else {
+            nameTp.setParaFont(Fonts.ORBITRON_20AABOLD);
+            final LabelAPI lbl = nameTp.addPara(market.getName(), 0f);
+            lbl.autoSizeToWidth(width).inBMid(pad);
+            lbl.setAlignment(Alignment.MID);
+            lbl.setColor(settings.getColor("textNeutralColor")); // standardUIIconColor
+            final float lblH = lbl.getPosition().getHeight();
+
+            final float spriteH = Math.max(0f, height - lblH - pad*2);
+            final SpriteAPI sprite = settings.getSprite(entity.getCustomEntitySpec().getSpriteName());
+            final float sh = sprite.getHeight();
+            final float sw = sprite.getWidth();
+            final float fitHeight = Math.min(spriteH, sh * width / sw);
+
+            nameTp.addImage(entity.getCustomEntitySpec().getSpriteName(), width, fitHeight, 0f);
+            nameTp.getPrev().getPosition().inTMid(0f);
+        }
+
+        return nameTp;
     }
 }

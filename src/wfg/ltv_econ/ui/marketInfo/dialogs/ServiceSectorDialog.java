@@ -21,7 +21,7 @@ import wfg.ltv_econ.constant.UIColors;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
 import wfg.ltv_econ.economy.registry.WorkerPoolRegistry;
 import wfg.ltv_econ.economy.registry.WorkerRegistry;
-import wfg.ltv_econ.economy.registry.WorkerRegistry.WorkerIndustryData;
+import wfg.ltv_econ.economy.registry.WorkerRegistry.IndustryWorkerData;
 import wfg.ltv_econ.ui.marketInfo.LtvIndustryListPanel;
 import wfg.native_ui.internal.ui.core.UIContainer;
 import wfg.native_ui.internal.util.BorderRenderer;
@@ -45,8 +45,8 @@ public final class ServiceSectorDialog extends DialogPanel {
     public static final float CULTURE_LIM = 0.1f;
 
     private final MarketAPI market;
-    private final WorkerIndustryData data;
-    private final WorkerIndustryData previewData;
+    private final IndustryWorkerData data;
+    private final IndustryWorkerData previewData;
     private final ArrayList<SectorCard> sectorCards = new ArrayList<>(5);
 
     private final float initialFreeWorkerRatio;
@@ -57,13 +57,13 @@ public final class ServiceSectorDialog extends DialogPanel {
 
         final WorkerRegistry reg = WorkerRegistry.instance();
         market = ind.getMarket();
-        data = reg.getRegisterData(ind);
-        previewData = new WorkerIndustryData(data);
+        data = reg.getForceRegisterData(ind);
+        previewData = new IndustryWorkerData(data);
 
         reg.setData(previewData);
         initialFreeWorkerRatio = WorkerPoolRegistry.get(market).getFreeWorkerRatio();
 
-        holo.borderAlpha = 0.7f;
+        mHolo.borderAlpha = 0.7f;
         backgroundDimAmount = 0.2f;
 
         buildUI();
@@ -76,7 +76,8 @@ public final class ServiceSectorDialog extends DialogPanel {
         titleLbl.autoSizeToWidth(PANEL_W);
         add(titleLbl).inTL(0f, pad*2);
 
-        final UIContainerAPI content = new UIContainer(PANEL_W, 0f);
+        final int contentW = PANEL_W - ComponentFactory.SCROLL_PANEL_WIDTH_PAD;
+        final UIContainerAPI content = new UIContainer(contentW, 0f);
 
         final float workerPool = WorkerPoolRegistry.get(market).getWorkerPool();
         
@@ -189,7 +190,7 @@ public final class ServiceSectorDialog extends DialogPanel {
         }
 
         content.setHeight(cumulativeYOffset);
-        add(ComponentFactory.wrapWithScrollPanel(content, PANEL_W, PANEL_H - 20 - BUTTON_H - opad)).inBL(0f, BUTTON_H + opad);
+        add(ComponentFactory.wrapWithScrollPanel(content, contentW, PANEL_H - 20 - BUTTON_H - opad)).inBL(0f, BUTTON_H + opad);
     }
 
     private final float getNewFreeWorkerRatio() {

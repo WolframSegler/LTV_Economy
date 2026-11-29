@@ -13,8 +13,8 @@ import com.fs.starfarer.api.loading.IndustrySpecAPI;
 import wfg.ltv_econ.config.loader.EconomyConfigLoader;
 import wfg.ltv_econ.config.loader.IndustryConfigLoader;
 import wfg.ltv_econ.constant.EconomyConstants;
-import wfg.ltv_econ.economy.CompatLayer;
 import wfg.ltv_econ.economy.engine.EconomyInfo;
+import wfg.ltv_econ.industry.CompatLayer;
 import wfg.native_ui.util.ArrayMap;
 import wfg.ltv_econ.util.ConfigUtils;
 
@@ -34,7 +34,7 @@ import java.util.Map.Entry;
 import java.util.function.Consumer;
 
 public final class IndustryConfigManager {
-    private IndustryConfigManager() {}
+    private IndustryConfigManager() {};
     private static final ArrayMap<String, String> IndToBaseInd = new ArrayMap<>(EconomyConstants.industryIDs.size());
 
     public static final float dynamicIndMarketScaleBase = 6f;
@@ -214,31 +214,34 @@ public final class IndustryConfigManager {
         float cumulativeBase = 0f;
 
         for (StatMod mod : base.getFlatMods().values()) {
-            if (mod.source.endsWith(CompatLayer.BASE_MOD_SUFFIX) && mod.value > 0) {
+            if (mod.source.endsWith(CompatLayer.BASE_MOD_SUFFIX) && mod.value > 0f) {
                 baseMod = baseMod == null ? mod : baseMod;
 
             } else {
                 if (!mod.source.equals(CompatLayer.DEMAND_RED_MOD) && 
                     !mod.source.endsWith(CompatLayer.MARKET_COND_MOD_SUFFIX) &&
-                    mod.value >= 0
+                    mod.value >= 0f
                 ) { cumulativeBase += mod.value; }
             }
         }
 
         // Since vanilla values are discrete integers
         final int vanillaValue = Math.round(baseMod != null ? baseMod.value : cumulativeBase);
-        final double expBase = 2;
+        final double expBase = 1.5d;
+        final double maxExponent = 3d;
 
         float value = vanillaValue;
         if (scaleWithMarketSize) {
             value = value - (ConfigUtils.TEST_MARKET_SIZE - 3);
-            final float zeroCount = Math.max(0f, value) - 1f;
+            final float rawExp = Math.max(0f, value) - 1f;
+            final float cappedExp = (float) Math.min(rawExp, maxExponent);
             if (value <= 1f) {
                 value = (float) Math.pow(10f, -1f * (1f - value)); 
             }
-            value = value * (float) Math.max(1f, Math.pow(expBase, zeroCount));
+            value *= (float) Math.max(1f, Math.pow(expBase, cappedExp));
         } else {
-            value *= Math.pow(expBase, Math.max(0, vanillaValue - 1));
+            final double cappedExp = Math.min(Math.max(0, vanillaValue - 1), maxExponent);
+            value *= Math.pow(expBase, cappedExp);
         }
         return value;
     }
@@ -269,16 +272,23 @@ public final class IndustryConfigManager {
             || ind_config.containsKey(getBaseIndustryID(indID));
     }
 
+    /** @implNote this method is idempotent */
     public static final String getBaseIndustryID(String id) {
         return IndToBaseInd.get(id);
     }
 
+    /** @implNote this method is idempotent */
     public static final String getBaseIndustryID(IndustrySpecAPI ind) {
         return getBaseIndustryID(ind.getId());
     }
 
+    /** @implNote this method is idempotent */
     public static final String getBaseIndustryID(Industry ind) {
         return getBaseIndustryID(ind.getSpec());
+    }
+
+    public static final String getBaseIndIDifNoConfig(Industry ind) {
+        return getBaseIndIDifNoConfig(ind.getSpec());
     }
 
     public static final String getBaseIndIDifNoConfig(IndustrySpecAPI ind) {
@@ -325,12 +335,12 @@ public final class IndustryConfigManager {
             .equals(IndustryConfigLoader.getDynamicConfigVersion());
 
         // 1) Check that every existing spec has a config
-        for (IndustrySpecAPI spec : settings.getAllIndustrySpecs()) {
-            final String baseId = getBaseIndustryIDSpec(spec);
+        for (String indId : EconomyConstants.industryIDs) {
+            final String baseIndId = getBaseIndustryID(indId);
 
-            if (!(dynamic_config.containsKey(spec.getId()) ||
-                (baseId != null && dynamic_config.containsKey(baseId))) &&
-                !hasConfig(spec)
+            if (!dynamic_config.containsKey(indId) &&
+                !dynamic_config.containsKey(baseIndId) &&
+                !hasConfig(indId)
             ) {
                 allIndustriesHaveConfig = false;
                 break;

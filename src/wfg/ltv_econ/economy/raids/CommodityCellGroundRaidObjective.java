@@ -4,7 +4,6 @@ import static wfg.ltv_econ.constant.strings.LocalizedStrings.*;
 import static wfg.native_ui.util.Globals.settings;
 import static wfg.native_ui.util.UIConstants.*;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -31,11 +30,10 @@ import com.fs.starfarer.api.util.Misc;
 
 import wfg.ltv_econ.config.EconConfig;
 import wfg.ltv_econ.constant.UIColors;
-import wfg.ltv_econ.economy.CompatLayer;
 import wfg.ltv_econ.economy.commodity.CommodityCell;
+import wfg.ltv_econ.industry.CompatLayer;
 import wfg.ltv_econ.ui.marketInfo.CommodityRowPanel;
 import wfg.ltv_econ.ui.reusable.StockpileInfoBar;
-import wfg.native_ui.ui.MethodFields;
 import wfg.native_ui.util.Arithmetic;
 import wfg.native_ui.util.NumFormat;
 
@@ -46,7 +44,7 @@ public class CommodityCellGroundRaidObjective extends BaseGroundRaidObjectivePlu
 	private UIPanelAPI iconPanel = null;
 	
 	public CommodityCellGroundRaidObjective(CommodityCell cell) {
-		super(cell.market, cell.comID);
+		super(cell.mMarket, cell.comID);
 
 		this.cell = cell;
 		setSource(computeCommoditySource(cell));
@@ -62,7 +60,7 @@ public class CommodityCellGroundRaidObjective extends BaseGroundRaidObjectivePlu
 		loot.addCommodity(id, quantityLooted);
 		cell.addStoredAmount(-quantityLooted);
 		
-		xpGained = (int) (quantityLooted * cell.spec.getBasePrice() * XP_GAIN_VALUE_MULT);
+		xpGained = (int) (quantityLooted * cell.mSpec.getUnmodifiedBasePrice() * XP_GAIN_VALUE_MULT);
 		return xpGained;
 	}
 
@@ -73,23 +71,23 @@ public class CommodityCellGroundRaidObjective extends BaseGroundRaidObjectivePlu
 
     @Override
 	public final int getCargoSpaceNeeded() {
-		if (!cell.spec.isFuel() && !cell.spec.isPersonnel()) {
-			return (int) (cell.spec.getCargoSpace() * getQuantity(getMarinesAssigned()));
+		if (!cell.mSpec.isFuel() && !cell.mSpec.isPersonnel()) {
+			return (int) (cell.mSpec.getCargoSpace() * getQuantity(getMarinesAssigned()));
 		}
 		return 0;
 	}
 	
     @Override
 	public final int getFuelSpaceNeeded() {
-		if (cell.spec.isFuel()) {
-			return (int) (cell.spec.getCargoSpace() * getQuantity(getMarinesAssigned()));
+		if (cell.mSpec.isFuel()) {
+			return (int) (cell.mSpec.getCargoSpace() * getQuantity(getMarinesAssigned()));
 		}
 		return 0;
 	}
 	
     @Override
 	public final int getProjectedCreditsValue() {
-		return (int) (cell.spec.getBasePrice() * getQuantity(getMarinesAssigned()));
+		return (int) (cell.mSpec.getBasePrice() * getQuantity(getMarinesAssigned()));
 	}
 
     @Override
@@ -107,7 +105,7 @@ public class CommodityCellGroundRaidObjective extends BaseGroundRaidObjectivePlu
 		
 		tp.addPara(comDesc.getText1FirstPara(), 0f);
 		
-		tp.addPara(str("comCellRaidObjectiveBaseValueTxt"), opad, highlight, Misc.getDGSCredits(cell.spec.getBasePrice()));
+		tp.addPara(str("comCellRaidObjectiveBaseValueTxt"), opad, highlight, Misc.getDGSCredits(cell.mSpec.getBasePrice()));
 
         if (expanded) addStockpileLegend(tp, expanded);
 	}
@@ -119,7 +117,7 @@ public class CommodityCellGroundRaidObjective extends BaseGroundRaidObjectivePlu
 
     @Override
 	public final RaidDangerLevel getDangerLevel() {
-		return getDangerLevel(cell.spec, cell, source);
+		return getDangerLevel(cell.mSpec, cell, source);
 	}
 
     @Override
@@ -146,7 +144,7 @@ public class CommodityCellGroundRaidObjective extends BaseGroundRaidObjectivePlu
 
     @Override
 	public final String getName() {
-		return cell.spec.getName();
+		return cell.mSpec.getName();
 	}
 
     @Override
@@ -156,7 +154,7 @@ public class CommodityCellGroundRaidObjective extends BaseGroundRaidObjectivePlu
 
     @Override
 	public final int getValue(int marines) {
-		return (int) (getQuantity(marines) * cell.spec.getBasePrice());
+		return (int) (getQuantity(marines) * cell.mSpec.getUnmodifiedBasePrice());
 	}
 
     @Override
@@ -166,8 +164,7 @@ public class CommodityCellGroundRaidObjective extends BaseGroundRaidObjectivePlu
 
 	protected static final void addInfoBar(final UIPanelAPI panel, final CommodityCell cell) {
 		if (panel == null) return;
-		final List<UIComponentAPI> children = MethodFields.getChildrenNonCopy(panel);
-		for (UIComponentAPI child : children) {
+		for (UIComponentAPI child : panel.getChildrenCopy2()) {
 			if (child instanceof CustomPanelAPI custom) {
 				if (custom.getPlugin() instanceof StockpileInfoBar) return;
 			}
@@ -175,12 +172,12 @@ public class CommodityCellGroundRaidObjective extends BaseGroundRaidObjectivePlu
 
 		final int h = 24;
 		final StockpileInfoBar infoBar = new StockpileInfoBar(130, h, true, cell);
-        panel.addComponent(infoBar).inBL(opad + pad, -h/2);
+        infoBar.attachTo(panel).inBL(opad + pad, -h/2);
 	}
 
     protected static final Industry computeCommoditySource(CommodityCell cell) {
-		final RaidDangerLevel base = cell.spec.getBaseDanger();
-        final MarketAPI market = cell.market;
+		final RaidDangerLevel base = cell.mSpec.getBaseDanger();
+        final MarketAPI market = cell.mMarket;
 		Industry best = null;
 		float bestScore = 0;
 
@@ -224,7 +221,7 @@ public class CommodityCellGroundRaidObjective extends BaseGroundRaidObjectivePlu
 	}
 
 	protected static final RaidDangerLevel getDangerLevel(CommoditySpecAPI spec, CommodityCell cell, Industry source) {
-		RaidDangerLevel danger = cell.spec.getBaseDanger();
+		RaidDangerLevel danger = cell.mSpec.getBaseDanger();
 
         if (cell.getStoredDeficit() > 0d) {
             danger = danger.next();

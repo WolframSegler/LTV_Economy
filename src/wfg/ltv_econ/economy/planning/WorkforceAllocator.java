@@ -1,5 +1,7 @@
 package wfg.ltv_econ.economy.planning;
 
+import static wfg.native_ui.util.Globals.settings;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -28,14 +30,13 @@ import org.apache.log4j.Logger;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
-import com.fs.starfarer.api.util.Pair;
 
 import wfg.ltv_econ.config.EconConfig;
 import wfg.ltv_econ.config.PlanConfig.WorkerAllocationPlan;
 import wfg.ltv_econ.constant.EconomyConstants;
+import wfg.ltv_econ.economy.commodity.DeficitCalculator;
 import wfg.ltv_econ.economy.engine.EconomyInfo;
 import wfg.ltv_econ.economy.engine.EconomyLoop;
-import wfg.ltv_econ.economy.planning.IndustryGrouper.IndustryMatrixGrouped;
 import wfg.ltv_econ.economy.planning.custom.CustomConstraint;
 import wfg.ltv_econ.economy.planning.custom.CustomGoal;
 import wfg.ltv_econ.economy.planning.custom.CustomObjective;
@@ -50,46 +51,11 @@ import wfg.ltv_econ.industry.IndustryIOs;
 import wfg.native_ui.util.Arithmetic;
 import wfg.native_ui.util.ArrayMap;
 
-public class WorkforceAllocator {
-    private WorkforceAllocator() {}
+public final class WorkforceAllocator {
+    private WorkforceAllocator() {};
     private static final Logger logger = Global.getLogger(WorkforceAllocator.class);
 
     private static final double WORKER_COST = 1d;
-
-    /**
-     * For reduced / grouped matrixes
-     */
-    public static final void logInputMatrix(IndustryMatrixGrouped grouped, List<String> coms) {
-        logInputMatrix(grouped.reducedMatrix, grouped.groupNames, coms);
-    }
-
-    /**
-     * For non-reduced / non-grouped Matrixes
-     */
-    public static final void logInputMatrix(double[][] A, List<String> industryOutputs, List<String> coms) {
-        StringBuilder csv = new StringBuilder(4096);
-        csv.append("Commodity/IndustryOutput,");
-
-        // Header: industry_output pairs
-        for (String indOut : industryOutputs) {
-            csv.append(indOut).append(",");
-        }
-        csv.append("\n");
-
-        // Matrix rows
-        for (int i = 0; i < coms.size(); i++) {
-            String commodity = coms.get(i);
-            csv.append(commodity).append(",");
-
-            for (int o = 0; o < A[i].length; o++) {
-                csv.append(String.format("%.2f", A[i][o]));
-                if (o < A[i].length - 1) csv.append(",");
-            }
-            csv.append("\n");
-        }
-
-        logger.info("=== Input Matrix A (Industry_Output Columns) ===\n" + csv);
-    }
 
     public static final void logDemandVector(double[] d, List<String> commodities) {
         StringBuilder demandLog = new StringBuilder("\n=== Demand Vector d ===\n");
@@ -166,16 +132,13 @@ public class WorkforceAllocator {
     public static final ArrayMap<MarketAPI, float[]> computeWorkerAllocation(
         List<MarketAPI> markets, List<String> industryOutputPairs
     ) {
-        final IndustryMatrixGrouped groupedMatrix = IndustryGrouper.getStaticGrouping();
-        final Pair<List<String>, List<BitSet>> groupedData = IndustryGrouper.applyGroupingToMarketData(
-            markets, industryOutputPairs, PlanningData.getOutputsPerMarket(markets),
-            groupedMatrix.memberToGroup
-        );
-
-        return IndustryGrouper.expandGroupedAssignments(
-            optimizePiecewiseWorkerAlloc(markets, groupedMatrix.reducedMatrix, groupedData.one, groupedData.two),
-            groupedMatrix, markets, industryOutputPairs
-        );
+        return optimizePiecewiseWorkerAlloc(
+            markets,
+            ProductionMatrix.getMatrix(),
+            industryOutputPairs,
+            PlanningData.getOutputsPerMarket(markets),
+            true
+        ).assignments();
     }
 
     /**
@@ -202,25 +165,19 @@ public class WorkforceAllocator {
             }
         }
 
-        final IndustryMatrixGrouped groupedMatrix = IndustryGrouper.getStaticGrouping();
-        final Pair<List<String>, List<BitSet>> groupedData = IndustryGrouper.applyGroupingToMarketData(
-            markets, industryOutputPairs, PlanningData.getOutputsPerMarket(markets),
-            groupedMatrix.memberToGroup
-        );
-
-        return IndustryGrouper.expandGroupedAssignments(
-            optimizeCustomWorkerAlloc(
-                markets, groupedMatrix.reducedMatrix, groupedData.one,
-                groupedData.two, plan.objConfig, plan.segments,
-                objectives, constraints
-            ),
-            groupedMatrix, markets, industryOutputPairs
+        return optimizeCustomWorkerAlloc(
+            markets,
+            ProductionMatrix.getMatrix(),
+            industryOutputPairs,
+            PlanningData.getOutputsPerMarket(markets),
+            plan.objConfig, plan.segments,
+            objectives, constraints
         );
     }
 
-    private static final ArrayMap<MarketAPI, float[]> optimizePiecewiseWorkerAlloc(
+    public static final FeasibilityResult optimizePiecewiseWorkerAlloc(
         final List<MarketAPI> markets, final double[][] A, final List<String> outputPairs,
-        final List<BitSet> outputsPerMarket
+        final List<BitSet> outputsPerMarket, boolean doMultiIteration
     ) {
         final DenseModel denseData = DenseModel.createDenseData(markets, outputPairs, outputsPerMarket);
         final double[] demand = PlanningData.getGlobalDemandVector();
@@ -228,7 +185,7 @@ public class WorkforceAllocator {
         final double[][] factionDemand = PlanningData.getFactionDemandVectors();
 
         // INDEXES
-        final int T = 4; // Tiers per output (piecewise linear objective)
+        final int T = 3; // Tiers per output (piecewise linear objective)
         final int N = denseData.columnSize * T;
         final int C = A.length; // Commodities length
         final int O = outputPairs.size();
@@ -244,48 +201,17 @@ public class WorkforceAllocator {
 
         for (int i = 0; i < N; i++) {
             objective[i] = WORKER_COST * switch (i % T) {
-                case 0 -> 0.4d;
-                case 1 -> 0.04d;
-                case 2 -> 0.20d;
-                case 3 -> 1d;
+                case 0 -> 0.04d; // local
+                case 1 -> 0.2d; // faction
+                case 2 -> 1d * globalTierCost(denseData.columnMarketCap[i / T]); // global
                 default -> 1d;
             };
         }
 
-        final boolean[] isProductionGood = new boolean[C];
-        final double[] workersPerUnit = new double[C];
-        { // Slack weights
-            for (int c = 0; c < C; c++) {
-                for (int o = 0; o < O; o++) {
-                    if (A[c][o] < 0d) {
-                        isProductionGood[c] = true;
-                        break;
-                    }
-                }
-            }
-            final double[] maxWorkersPerOutput = new double[O];
-            for (int orgIdx = 0; orgIdx < N / T; orgIdx++) {
-                final int o = denseData.columnOutputIndex[orgIdx];
-                final double cap = denseData.columnWorkerLimitFrac[orgIdx] * denseData.columnMarketCap[orgIdx];
-                maxWorkersPerOutput[o] += cap;
-            }
-            for (int c = 0; c < C; c++) {
-                double weightedSum = 0d;
-                double totalWeight = 0d;
-                for (int o = 0; o < O; o++) {
-                    if (A[c][o] > 0d) {
-                        double w = maxWorkersPerOutput[o];
-                        weightedSum += A[c][o] * w;
-                        totalWeight += w;
-                    }
-                }
-                workersPerUnit[c] = totalWeight > 0d ? totalWeight / weightedSum : 1d;
-            }
-        }
+        final double[] commoditySlackMult = computeSlackMult(A, denseData, O);
 
         for (int c = 0; c < C; c++) {
-            final double laborFactor = workersPerUnit[c] / 5d;
-            objective[idxSlack.apply(c)] = EconConfig.ECON_DEFICIT_COST * laborFactor * (isProductionGood[c] ? 5d : 1d);
+            objective[idxSlack.apply(c)] = EconConfig.ECON_DEFICIT_COST * commoditySlackMult[c];
         }
 
         final LinearObjectiveFunction objFunc = new LinearObjectiveFunction(objective, 0d);
@@ -293,88 +219,58 @@ public class WorkforceAllocator {
 
         const_constraints.addAll(getBaseConstraints(denseData, nVars, N, T)); // Market and industry capacity.
 
-        { // 2) Employment production ceiling (per market)
-            final double[] coeffs = new double[nVars];
-            for (int m = 0; m < denseData.marketStart.length - 1; m++) {
-                final int start = denseData.marketStart[m];
-                final int end = denseData.marketStart[m + 1];
-                if (start == end) continue;
-
-                Arrays.fill(coeffs, 0d);
-                for (int idx = start; idx < end; idx++) coeffs[idx * T] = 1d;
-
-                final double marketCap = denseData.columnMarketCap[start];
-                final double rhs = marketCap * getBaselineFraction(marketCap);
-
-                const_constraints.add(new LinearConstraint(coeffs, Relationship.LEQ, rhs));
-            }
-        }
-
         double[] vars = null;
         final double[] netCommodity = new double[C];
         final double[] comAvailability = new double[C];
         final double[] shortage_mult = new double[O];
 
-        for (int pass = 0; pass < EconConfig.ECON_ALLOCATION_PASSES; pass++) {
+        Arrays.fill(shortage_mult, 1d);
+
+        final int passCount = doMultiIteration ? EconConfig.ECON_ALLOCATION_PASSES : 1;
+        for (int pass = 0; pass < passCount; pass++) {
             final List<LinearConstraint> constraints = new ArrayList<>();
             constraints.addAll(const_constraints);
             Arrays.fill(netCommodity, 0d);
             Arrays.fill(comAvailability, 0d);
-            Arrays.fill(shortage_mult, 1d);
 
             if (pass != 0 && vars != null) {
+                final double[] prod = new double[C];
+                final double[] consumed = new double[C];
                 for (int i = 0; i < N; i+=T) {
-                    final int orgIdx = i/T;
+                    final int orgIdx = i / T;
                     double wTotal = 0d;
-                    for (int z = 0; z < T; z++) wTotal += vars[orgIdx + z];
+                    for (int z = 0; z < T; z++) wTotal += vars[i + z];
                     if (wTotal == 0d) continue;
 
                     final int o = denseData.columnOutputIndex[orgIdx];
-                    final double mod = denseData.columnOutputMod[orgIdx];
-                    final double wEff = mod * wTotal;
+                    final double wEff = denseData.columnOutputMod[orgIdx] * wTotal;
 
                     for (int c = 0; c < C; c++) {
                         final double base = A[c][o];
                         if (base == 0d) continue;
-                        netCommodity[c] += base * wEff;
+                        final double contribution = base * wEff;
+                        if (contribution > 0d) prod[c] += contribution;
+                        else consumed[c] += Math.abs(contribution);
                     }
                 }
-    
+
                 for (int c = 0; c < C; c++) {
-                    if (demand[c] <= 0d) comAvailability[c] = 1d;
-                    else comAvailability[c] = Math.min(1d, netCommodity[c] / demand[c]);
+                    final double totalDemand = demand[c] + consumed[c];
+                    if (totalDemand <= 0d) comAvailability[c] = 1d;
+                    else comAvailability[c] = Math.min(1d, prod[c] / totalDemand);
                 }
     
-                final var byIndustry = IndustryIOs.getBaseInputsMap();
                 for (int o = 0; o < O; o++) {
                     final String pair = outputPairs.get(o);
                     final String industryID = pair.split(EconomyLoop.KEY)[0];
                     final String outputID = pair.split(EconomyLoop.KEY)[1];
-    
-                    final Map<String, ArrayMap<String, Float>> byOutput = byIndustry.get(industryID);
-                    if (byOutput == null) continue;
-    
-                    final ArrayMap<String, Float> inputs = byOutput.get(outputID);
-                    if (inputs == null || inputs.isEmpty()) continue;
-    
-                    double deficitWeightSum = 0d;
-                    for (float v : inputs.values()) deficitWeightSum += v;
-                    if (deficitWeightSum <= 0d) continue;
-    
-                    double deficit = 0d;
-    
-                    for (Map.Entry<String, Float> e : inputs.singleEntrySet()) {
-                        final String inputID = e.getKey();
-                        if (IndustryIOs.ABSTRACT_COM.contains(inputID)) continue;
-    
-                        final int c = denseData.commodityIndex.get(inputID);
-                        final double availability = comAvailability[c];
-    
-                        final double weightNorm = e.getValue() / deficitWeightSum;
-                        deficit += weightNorm * (1d - availability);
-                    }
-    
-                    shortage_mult[o] = Math.max(1d - deficit, 0.01);
+
+                    final float mult = DeficitCalculator.deficitToMultiplier(DeficitCalculator.computeWeightedDeficit(
+                        IndustryIOs.getBaseInputs(industryID, outputID),
+                        inputID -> comAvailability[denseData.commodityIndex.get(inputID)]
+                    ));
+
+                    shortage_mult[o] = Math.max(0.8d, 0.5d * shortage_mult[o] + 0.5d * mult);
                 }
             }
 
@@ -394,8 +290,12 @@ public class WorkforceAllocator {
                         if (base == 0d) continue;
 
                         final double coeff = base * denseData.columnOutputMod[idx] * shortage_mult[o];
-                        coeffs[idx * T] += coeff;
-                        coeffs[idx * T + 1] += coeff;
+                        // if (base > 0d) {
+                            coeffs[idx * T] += coeff;
+                        // } else {
+                        //     // all-tier consumption in this market relaxes the ceiling
+                        //     for (int z = 0; z < T; z++) coeffs[idx * T + z] += coeff;
+                        // }
                     }
 
                     final double ceiling = marketDemand[m][c] * EconConfig.LOCAL_PROD_BUFFER;
@@ -410,17 +310,21 @@ public class WorkforceAllocator {
                 for (int c = 0; c < C; c++) {
                     Arrays.fill(coeffs, 0d);
 
-                    for (int i = 0; i < N; i+=T) {
-                        final int idx = i/T;
+                    for (int i = 0; i < N; i += T) {
+                        final int idx = i / T;
                         if (denseData.columnFaction[idx] != f) continue;
                         final int o = denseData.columnOutputIndex[idx];
                         final double base = A[c][o];
                         if (base == 0d) continue;
 
                         final double coeff = base * denseData.columnOutputMod[idx] * shortage_mult[o];
-                        coeffs[i] += coeff;
-                        coeffs[i + 1] += coeff;
-                        coeffs[i + 2] += coeff;
+                        // if (base > 0) {
+                            coeffs[i] += coeff;
+                            coeffs[i + 1] += coeff;
+                        // } else {
+                        //     // all-tier consumption in this faction relaxes the ceiling
+                        //     for (int z = 0; z < T; z++) coeffs[i + z] += coeff;
+                        // }
                     }
 
                     final double ceiling = factionDemand[f][c] * EconConfig.FACTION_PROD_BUFFER;
@@ -441,10 +345,7 @@ public class WorkforceAllocator {
                     if (base == 0d) continue;
 
                     final double coeff = base * denseData.columnOutputMod[orgIdx] * shortage_mult[o];
-                    coeffs[i] += coeff;
-                    coeffs[i + 1] += coeff;
-                    coeffs[i + 2] += coeff;
-                    coeffs[i + 3] += coeff;
+                    for (int z = 0; z < T; z++) coeffs[i + z] += coeff;
                 }
 
                 coeffs[idxSlack.apply(c)] = 1d;
@@ -453,20 +354,14 @@ public class WorkforceAllocator {
             }
             }
 
-            final SimplexSolver solver = new SimplexSolver(
-                1e-3d, 30, 1e-6d
-            );
-            vars = solver.optimize(
-                new MaxIter(50000), objFunc,
-                new LinearConstraintSet(constraints),
-                GoalType.MINIMIZE,
-                new NonNegativeConstraint(true),
-                PivotSelectionRule.DANTZIG
-            ).getPoint();
+            vars = simplexOptimize(GoalType.MINIMIZE, objFunc, constraints, 50000);
         }
 
         final ArrayMap<MarketAPI, float[]> assignments = new ArrayMap<>(M);
+        final double[] slack = new double[C];
         { // 6) Extract assignments w[m,o] into map for grouped outputs
+            System.arraycopy(vars, idxSlackStr, slack, 0, C);
+
             final double[] denseWorkerVars = new double[N / T];
             for (int i = 0; i < N; i+=T) {
                 double total = 0d;
@@ -481,14 +376,12 @@ public class WorkforceAllocator {
             for (int m = 0; m < M; m++) {
                 final float[] arr = new float[O];
                 final int base = m * O;
-                for (int o = 0; o < O; o++) {
-                    arr[o] = (float) fullWorkers[base + o];
-                }
+                for (int o = 0; o < O; o++) arr[o] = (float) fullWorkers[base + o];
                 assignments.put(markets.get(m), arr);
             }
         }
 
-        return assignments;
+        return new FeasibilityResult(assignments, slack, denseData, O, C);
     }
 
     private static final ArrayMap<MarketAPI, float[]> optimizeCustomWorkerAlloc(
@@ -562,14 +455,7 @@ public class WorkforceAllocator {
             constraints.addAll(cc.buildConstraints(layout, context, unmodifiableCustomObjData));
         }
 
-        final SimplexSolver solver = new SimplexSolver(1e-3d, 30, 1e-6d);
-        final double[] vars = solver.optimize(
-            new MaxIter(objConfig.maxIter), objFunc,
-            new LinearConstraintSet(constraints),
-            objConfig.goal,
-            new NonNegativeConstraint(true),
-            PivotSelectionRule.DANTZIG
-        ).getPoint();
+        final double[] vars = simplexOptimize(objConfig.goal, objFunc, constraints, objConfig.maxIter);
 
         final ArrayMap<MarketAPI, float[]> assignments = new ArrayMap<>(M);
         { // Extract assignments w[m,o] into map for grouped outputs
@@ -595,6 +481,39 @@ public class WorkforceAllocator {
         }
 
         return assignments;
+    }
+
+    private static final double[] computeSlackMult(
+        final double[][] A, final DenseModel denseData, int O
+    ) {
+        final List<String> commodities = ProductionMatrix.getWorkerRelatedCommodityIDs();
+        final int C = A.length;
+
+        final double[] productionInputMultiplier = new double[C];
+        final double[] commoditySlackMult = new double[C];
+
+        double totalInputs = 0d;
+        for (int c = 0; c < C; c++) {
+            double sumInputs = 0d;
+            for (int o = 0; o < O; o++) {
+                if (A[c][o] >= 0d) continue;
+
+                sumInputs = -A[c][o];
+            }
+            productionInputMultiplier[c] = sumInputs;
+            totalInputs += sumInputs;
+        }
+        for (int c = 0; c < C; c++) {
+            productionInputMultiplier[c] = 1d + (productionInputMultiplier[c] > 0d ? (productionInputMultiplier[c] * 2d) / totalInputs : 0d);
+        }
+
+        for (int c = 0; c < C; c++) {
+            final double comPrice = settings.getCommoditySpec(commodities.get(c)).getUnmodifiedBasePrice();
+            final double workerValue = comPrice / EconConfig.LPV_day;
+            commoditySlackMult[c] = workerValue * 2d * productionInputMultiplier[c];
+        }
+
+        return commoditySlackMult;
     }
 
     private static final List<LinearConstraint> getBaseConstraints(final DenseModel denseData, int nVars, int N, int T) {
@@ -635,15 +554,32 @@ public class WorkforceAllocator {
         return constraints;
     }
 
-    private static final double getBaselineFraction(double marketCap) {
-        final double MIN_CAP = 100;
-        final double MAX_CAP = 100_000_000;
-        final double MAX_FRACTION = 0.5;
-        final double MIN_FRACTION = 0.05;
-        final double EXPONENT = 1.5;
+    private static final double globalTierCost(final double workerPool) {
+        final double SMALL_COST = 0.5d;
+        final double LARGE_COST = 1d;
+        final double LOG_SIZE_MIN = 3d;
+        final double LOG_SIZE_MAX = 7d;
 
-        final double clamped = Arithmetic.clamp(marketCap, MIN_CAP, MAX_CAP);
-        final float ratio = (float) Math.pow(MIN_CAP / clamped, EXPONENT);
-        return Arithmetic.lerp(MIN_FRACTION, MAX_FRACTION, ratio);
+        final double logSize = Math.log10(Math.max(1d, workerPool));
+        final float t = (float) Arithmetic.clamp(
+            (logSize - LOG_SIZE_MIN) / (LOG_SIZE_MAX - LOG_SIZE_MIN), 0d, 1d);
+        return Arithmetic.lerp(SMALL_COST, LARGE_COST, t);
     }
+
+    private static final double[] simplexOptimize(GoalType goal, LinearObjectiveFunction objective, List<LinearConstraint> constraints, int maxIter) {
+        final SimplexSolver solver = new SimplexSolver( 1e-3d, 30, 1e-6d);
+
+        return solver.optimize(
+            new MaxIter(maxIter), objective,
+            new LinearConstraintSet(constraints),
+            goal,
+            new NonNegativeConstraint(true),
+            PivotSelectionRule.DANTZIG
+        ).getPoint();
+    }
+
+    public record FeasibilityResult(
+        ArrayMap<MarketAPI, float[]> assignments, double[] slack,
+        DenseModel denseData, int outputCount, int commodityCount
+    ) {}
 }

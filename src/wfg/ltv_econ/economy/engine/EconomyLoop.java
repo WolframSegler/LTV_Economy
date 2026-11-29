@@ -22,6 +22,7 @@ import com.fs.starfarer.api.campaign.econ.EconomyAPI;
 import com.fs.starfarer.api.campaign.econ.Industry;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.econ.MarketImmigrationModifier;
+import com.fs.starfarer.api.campaign.econ.MutableCommodityQuantity;
 import com.fs.starfarer.api.combat.MutableStat;
 import com.fs.starfarer.api.combat.MutableStat.StatMod;
 import com.fs.starfarer.api.impl.campaign.ids.Commodities;
@@ -35,24 +36,25 @@ import wfg.ltv_econ.config.EconConfig.DebtDebuffTier;
 import wfg.ltv_econ.config.PlanConfig.WorkerAllocationPlan;
 import wfg.ltv_econ.constant.EconomyConstants;
 import wfg.ltv_econ.constant.strings.Consumption;
-import wfg.ltv_econ.economy.MarketPopulationData;
 import wfg.ltv_econ.economy.PlayerFactionSettings;
 import wfg.ltv_econ.economy.commodity.ComTradeFlow;
 import wfg.ltv_econ.economy.commodity.CommodityCell;
 import wfg.ltv_econ.economy.commodity.CommodityDomain;
-import wfg.ltv_econ.economy.commodity.MarketTradeDisruptionData;
+import wfg.ltv_econ.economy.commodity.DeficitCalculator;
 import wfg.ltv_econ.economy.commodity.TradeCom;
 import wfg.ltv_econ.economy.fleet.FactionShipInventory;
 import wfg.ltv_econ.economy.fleet.ShipAllocator;
 import wfg.ltv_econ.economy.fleet.TradeMission;
 import wfg.ltv_econ.economy.fleet.TradeMission.MissionStatus;
-import wfg.ltv_econ.economy.planning.IndustryMatrix;
+import wfg.ltv_econ.economy.market.MarketPopulationData;
+import wfg.ltv_econ.economy.market.MarketTradeDisruptionData;
+import wfg.ltv_econ.economy.planning.ProductionMatrix;
 import wfg.ltv_econ.economy.planning.WorkforceAllocator;
 import wfg.ltv_econ.economy.registry.MarketFinanceRegistry;
 import wfg.ltv_econ.economy.registry.WorkerPoolRegistry;
 import wfg.ltv_econ.economy.registry.WorkerRegistry;
 import wfg.ltv_econ.economy.registry.WorkerPoolRegistry.WorkerPool;
-import wfg.ltv_econ.economy.registry.WorkerRegistry.WorkerIndustryData;
+import wfg.ltv_econ.economy.registry.WorkerRegistry.IndustryWorkerData;
 import wfg.ltv_econ.industry.IndustryIOs;
 import wfg.ltv_econ.serializable.LtvEconSaveData;
 import wfg.ltv_econ.ui.marketInfo.dialogs.ServiceSectorDialog;
@@ -72,7 +74,7 @@ public class EconomyLoop {
     public EconomyLoop(EconomyEngine engine) { this.engine = engine; }    
 
     /** Not order agnostic */
-    final void mainLoop(boolean fakeAdvance, boolean forceWorkerAssignment) {
+    synchronized final void mainLoop(boolean fakeAdvance, boolean forceWorkerAssignment) {
         if (!fakeAdvance) cycleCounter++;
 
         final PlayerFactionSettings playerFacSettings = LtvEconSaveData.instance().playerFactionSettings;
@@ -84,15 +86,13 @@ public class EconomyLoop {
 
         poolReg.recalculateWorkerPool();
 
-        discoverInputsOutputs();
-
-        engine.comDomains.values().forEach(CommodityDomain::reset);
-        engine.factionShipInventories.values().forEach(FactionShipInventory::update);
+        engine.mComDomains.values().forEach(CommodityDomain::reset);
+        engine.mFactionShipInventories.values().forEach(FactionShipInventory::update);
 
         if (!fakeAdvance || forceWorkerAssignment) {
-            if (engine.cyclesSinceWorkerAssign >= EconConfig.WORKER_ASSIGN_INTERVAL || forceWorkerAssignment) {
+            if (engine.mCyclesSinceWorkerAssign >= EconConfig.WORKER_ASSIGN_INTERVAL || forceWorkerAssignment) {
                 WorkerRegistry.instance().resetWorkersAssigned(false);
-                engine.comDomains.values().parallelStream().forEach(CommodityDomain::update);
+                engine.mComDomains.values().parallelStream().forEach(CommodityDomain::update);
                 assignWorkers();
                 applyServiceSectorEffects(); // run before player faction plan so that the player allocator sees the modified demand values.
                 
@@ -111,25 +111,25 @@ public class EconomyLoop {
 
                 poolReg.recalculateFreeWorkers();
 
-                engine.cyclesSinceWorkerAssign = 0;
+                engine.mCyclesSinceWorkerAssign = 0;
             } else {
-                engine.cyclesSinceWorkerAssign++;
+                engine.mCyclesSinceWorkerAssign++;
             }
         }
 
-        engine.comDomains.values().parallelStream().forEach(CommodityDomain::update);
+        engine.mComDomains.values().parallelStream().forEach(CommodityDomain::update);
         
         weightedOutputDeficitMods();
 
-        engine.marketPopData.values().forEach(MarketPopulationData::apply);
+        engine.mMarketPopData.values().forEach(MarketPopulationData::apply);
 
         if (!fakeAdvance) {
-            engine.marketPopData.values().forEach(MarketPopulationData::advance);
+            engine.mMarketPopData.values().forEach(MarketPopulationData::advance);
 
             handleTrade();
             
-            engine.comDomains.values().forEach(CommodityDomain::advance);
-            engine.factionShipInventories.values().forEach(FactionShipInventory::advance);
+            engine.mComDomains.values().forEach(CommodityDomain::advance);
+            engine.mFactionShipInventories.values().forEach(FactionShipInventory::advance);
 
             applyWages();
             redistributeFactionCredits(LtvEconSaveData.instance().playerFactionSettings.redistributeCredits);
@@ -142,7 +142,7 @@ public class EconomyLoop {
         final Set<String> econMarketIDs = econMarkets.stream()
             .map(MarketAPI::getId)
             .collect(Collectors.toSet());
-        final Set<String> registeredMarkets = new HashSet<>(engine.registeredMarkets);
+        final Set<String> registeredMarkets = new HashSet<>(engine.mRegisteredMarkets);
 
         for (MarketAPI market : econMarkets) {
             if (!registeredMarkets.contains(market.getId())) engine.registerMarket(market);
@@ -158,7 +158,7 @@ public class EconomyLoop {
         final Set<String> econMarketIDs = econMarkets.stream()
             .map(MarketAPI::getId)
             .collect(Collectors.toSet());
-        final Set<String> registeredMarkets = new HashSet<>(engine.registeredMarkets);
+        final Set<String> registeredMarkets = new HashSet<>(engine.mRegisteredMarkets);
 
         for (MarketAPI market : econMarkets) {
             if (!registeredMarkets.contains(market.getId())) engine.registerMarket(market);
@@ -172,7 +172,7 @@ public class EconomyLoop {
             if (!market.isPlayerOwned()) continue;
 
             final String marketID = market.getId();
-            if (!engine.marketPopData.containsKey(marketID)) {
+            if (!engine.mMarketPopData.containsKey(marketID)) {
                 engine.addMarketPopulationData(marketID);
             }
             for (CommodityDomain dom : engine.getComDomains()) {
@@ -181,32 +181,35 @@ public class EconomyLoop {
         }
     }
 
-    private final void discoverInputsOutputs() {
-        // TODO replace with the industry apply hooks after the update
-        for (MarketAPI market : EconomyInfo.getMarketsCopy()) {
-            for (Industry ind : WorkerRegistry.getVisibleIndustries(market)) {
-                for (var supply : ind.getAllSupply()) {
-                    if (supply.getQuantity().getModifiedValue() > 0.01f) {
-                        if (!IndustryIOs.hasOutput(ind.getSpec().getId(), supply.getCommodityId())) {
-                            IndustryIOs.createAndRegisterDynamicOutput(ind, supply.getCommodityId(), true);
-                        }
-                    }
-                }
+    final void discoverInputsOutputs(Industry ind) {
+        final List<MutableCommodityQuantity> supplies = new ArrayList<>(ind.getAllSupply());
+        final List<MutableCommodityQuantity> demands = new ArrayList<>(ind.getAllDemand());
 
-                for (var demand : ind.getAllDemand()) {
-                    if (demand.getQuantity().getModifiedValue() > 0.01f) {
-                        if (!IndustryIOs.hasInput(ind.getSpec().getId(), demand.getCommodityId())) {
-                            IndustryIOs.createAndRegisterDynamicInput(ind, demand.getCommodityId(), true);
-                        }
-                    }
+        boolean discoveredIO = false;
+        for (MutableCommodityQuantity supply : supplies) {
+            if (supply.getQuantity().getModifiedValue() > 0.01f) {
+                if (!IndustryIOs.hasOutput(ind.getSpec().getId(), supply.getCommodityId())) {
+                    IndustryIOs.createAndRegisterDynamicOutput(ind, supply.getCommodityId());
+                    discoveredIO = true;
                 }
             }
         }
+
+        for (MutableCommodityQuantity demand : demands) {
+            if (demand.getQuantity().getModifiedValue() > 0.01f) {
+                if (!IndustryIOs.hasInput(ind.getSpec().getId(), demand.getCommodityId())) {
+                    IndustryIOs.createAndRegisterDynamicInput(ind, demand.getCommodityId());
+                    discoveredIO = true;
+                }
+            }
+        }
+
+        if (discoveredIO) engine.fakeAdvance();
     }
 
     private final void assignWorkers() {
         final WorkerRegistry reg = WorkerRegistry.instance();
-        final List<String> industryOutputPairs = IndustryMatrix.getIndustryOutputPairs();
+        final List<String> industryOutputPairs = ProductionMatrix.getIndustryOutputPairs();
         final List<MarketAPI> markets = EconomyInfo.getMarketsCopy();
         markets.removeIf(MarketAPI::isPlayerOwned);
 
@@ -217,7 +220,7 @@ public class EconomyLoop {
         for (Map.Entry<MarketAPI, float[]> entry : assignedWorkersPerMarket.singleEntrySet()) {
             final MarketAPI market = entry.getKey();
             final String marketID = market.getId();
-            final WorkerIndustryData popData = reg.getRegisterData(marketID, Industries.POPULATION);
+            final IndustryWorkerData popData = reg.getForceRegisterData(marketID, Industries.POPULATION);
             final WorkerPool cond = WorkerPoolRegistry.get(market);
             final float[] assignments = entry.getValue();
             final long totalWorkers = cond.getWorkerPool();
@@ -230,7 +233,7 @@ public class EconomyLoop {
                 final float ratio = (assignments[i] / totalWorkers);
                 remaining -= ratio;
 
-                final WorkerIndustryData data = reg.getRegisterData(marketID, indAndOutputID[0]);
+                final IndustryWorkerData data = reg.getRegisterData(marketID, indAndOutputID[0]);
                 data.setRatioForOutput(indAndOutputID[1], ratio);
             }
 
@@ -264,7 +267,7 @@ public class EconomyLoop {
         final List<MarketAPI> markets = EconomyInfo.getMarketsCopy();
         markets.removeIf(m -> !m.isPlayerOwned());
         markets.removeIf(m -> LtvEconSaveData.instance().playerFactionSettings.excludedMarketsFromWorkerAllocation.contains(m.getId()));
-        final List<String> industryOutputPairs = IndustryMatrix.getIndustryOutputPairs();
+        final List<String> industryOutputPairs = ProductionMatrix.getIndustryOutputPairs();
 
         reg.resetWorkersAssignedByMarket(markets);
 
@@ -283,88 +286,78 @@ public class EconomyLoop {
                 final String[] indAndOutputID = industryOutputPairs.get(i).split(KEY);
                 final float ratio = (assignments[i] / totalWorkers);
 
-                final WorkerIndustryData data = reg.getRegisterData(marketID, indAndOutputID[0]);
+                final IndustryWorkerData data = reg.getRegisterData(marketID, indAndOutputID[0]);
                 data.setRatioForOutput(indAndOutputID[1], ratio);
             }
         }
     }
 
     private final void weightedOutputDeficitMods() {
-        engine.comDomains.values().stream()
+        engine.mComDomains.values().stream().parallel()
             .flatMap(dom -> dom.getCellsMap().values().stream())
-            .parallel()
             .forEach(this::computeComDeficits);
+
+        engine.mComDomains.values().stream().parallel()
+            .flatMap(dom -> dom.getCellsMap().values().stream())
+            .forEach(cell -> {
+                final ArrayMutableStat prodStat = cell.getProductionStat();
+                for (final var entry : cell.getIndProductionStats().singleEntrySet()) {
+                    prodStat.modifyBase(entry.getKey(), entry.getValue().getModifiedValue());
+                }
+            });
     }
 
-    private final void computeComDeficits(CommodityCell cell) {
-        float totalDeficit = 0f;
-        final float totalMarketOutput = cell.getProduction(false);
-        final float invMarketOutput = 1f / totalMarketOutput;
+    private final void computeComDeficits(final CommodityCell cell) {
+        if (cell.getProduction(false) <= 0f) return;
 
-        for (Map.Entry<String, MutableStat> industryEntry : cell.getIndProductionStats().singleEntrySet()) {
+        for (final Map.Entry<String, MutableStat> industryEntry : cell.getIndProductionStats().singleEntrySet()) {
             final String industryID = industryEntry.getKey();
-            final MutableStat industryStat = industryEntry.getValue();
+            final MutableStat supplyStat = industryEntry.getValue();
 
-            final float industryOutput = industryStat.getModifiedValue();
-            if (industryOutput <= 0f || totalMarketOutput <= 0f) continue;
+            final float industryOutput = supplyStat.getModifiedValue();
+            if (industryOutput <= 0f) {
+                supplyStat.unmodifyMult("deficits");
+                continue;
+            }
 
-            final float industryShare = industryOutput * invMarketOutput;
-
-            final Industry ind = cell.market.getIndustry(industryID);
-
-            float sum = 0f;
+            final Industry ind = cell.mMarket.getIndustry(industryID);
             final ArrayMap<String, Float> inputWeights = IndustryIOs.getRealInputs(ind, cell.comID, true);
-            if (inputWeights.isEmpty()) continue;
-            for (float value : inputWeights.values()) {
-                sum += value;
-            }
 
-            if (sum <= 0f) continue;
-
-            float industryDeficit = 0f;
-            for (Map.Entry<String, Float> inputEntry : inputWeights.singleEntrySet()) {
-                final String inputID = inputEntry.getKey();
-                if (IndustryIOs.ABSTRACT_COM.equals(inputID)) continue;
-                
-                final CommodityCell inputCell = engine.getComCell(inputID, cell.market.getId());
-
-                final float weightNorm = inputEntry.getValue() / sum;
-
-                industryDeficit += weightNorm * (1f - inputCell.getStoredAvailabilityRatio());
-            }
-
-            totalDeficit += industryDeficit * industryShare;
-        }
-
-        if (totalDeficit > 0f) {
-            cell.getProductionStat().modifyMult(
-                "deficits", Math.max(1f - totalDeficit, 0.01f), str("econLoopInputShortages")
+            final float industryDeficit = DeficitCalculator.computeWeightedDeficit(
+                inputWeights,
+                inputID -> engine.getComCell(inputID, cell.mMarket.getId()).getStoredAvailabilityRatio()
             );
-        } else cell.getProductionStat().unmodifyMult("deficits");
+
+            if (industryDeficit > 0f) {
+                supplyStat.modifyMult("deficits", DeficitCalculator.deficitToMultiplier(industryDeficit), str("econLoopInputShortages"));
+            } else {
+                supplyStat.unmodifyMult("deficits");
+            }
+        }
     }
 
     private final void handleTrade() {
         advanceMissions();
 
-        if (engine.cyclesSinceTrade >= engine.lastTradeCycle) {
-            engine.cyclesSinceTrade = 0;
-            engine.lastTradeCycle = EconConfig.TRADE_INTERVAL;
+        if (engine.mCyclesSinceTrade >= engine.mLastTradeCycle) {
+            engine.mCyclesSinceTrade = 0;
+            engine.mLastTradeCycle = EconConfig.TRADE_INTERVAL;
             dispatchTrade();
         } else {
-            engine.cyclesSinceTrade++;
+            engine.mCyclesSinceTrade++;
         }
 
-        engine.comDomains.values().parallelStream().forEach(CommodityDomain::informalTrade);
+        engine.mComDomains.values().parallelStream().forEach(CommodityDomain::informalTrade);
     }
 
     private final void dispatchTrade() {
         final long startTime = System.nanoTime();
-        engine.comDomains.values().forEach(CommodityDomain::createFormalTradeFlows);
+        engine.mComDomains.values().forEach(CommodityDomain::createFormalTradeFlows);
 
         final ArrayMap<String, TradeMission> missions = new ArrayMap<>(32);
 
-        for (CommodityDomain dom : engine.comDomains.values()) {
-            final String comID = dom.comID;
+        for (CommodityDomain dom : engine.mComDomains.values()) {
+            final String comID = dom.mComID;
             for (ComTradeFlow flow : dom.getSanitizedTradeFlows()) {
                 final TradeMission mission = missions.computeIfAbsent(
                     flow.exporterID + KEY + flow.importerID,
@@ -384,7 +377,7 @@ public class EconomyLoop {
 
         final HashMap<MarketAPI, Float> fuelDemands = new HashMap<>(EconomyInfo.getMarketsCount());
         final int missionCount = missions.size();
-        engine.activeMissions.ensureCapacity(engine.activeMissions.size() + missionCount);
+        engine.mActiveMissions.ensureCapacity(engine.mActiveMissions.size() + missionCount);
         for (int i = 0; i < missionCount; i++) {
 
             final TradeMission mission = missions.valueAt(i);
@@ -400,7 +393,7 @@ public class EconomyLoop {
                 && inv.getIdleCombatPower() >= mission.combatPowerTarget;
 
             allocShipsAndFuelToTradeMission(inv, mission, canUseFactionFleet);
-            engine.activeMissions.add(mission);
+            engine.mActiveMissions.add(mission);
 
             fuelDemands.merge(mission.src, mission.fuelCost, Float::sum);
         }
@@ -411,7 +404,7 @@ public class EconomyLoop {
     }
 
     private final void advanceMissions() {
-        final Iterator<TradeMission> activeIt = engine.activeMissions.iterator();
+        final Iterator<TradeMission> activeIt = engine.mActiveMissions.iterator();
         while (activeIt.hasNext()) {
             final TradeMission m = activeIt.next();
             if (m.src == null || m.dest == null) {
@@ -422,7 +415,7 @@ public class EconomyLoop {
 
             switch (m.status) {
             case SCHEDULED:
-                if (engine.cyclesSinceTrade == m.startOffset) {
+                if (engine.mCyclesSinceTrade == m.startOffset) {
                     m.status = MissionStatus.IN_SRC_ORBIT_LOADING;
                 }
                 break;
@@ -456,9 +449,9 @@ public class EconomyLoop {
                     final CommodityCell src = engine.getComCell(cargo.comID, m.srcID);
                     if (src != null) {
                         if (m.inFaction) {
-                            src.inFactionExports -= cargo.amount;
+                            src.mInFactionExports -= cargo.amount;
                         } else {
-                            src.globalExports -= cargo.amount;
+                            src.mGlobalExports -= cargo.amount;
                         }
                     }
 
@@ -466,9 +459,9 @@ public class EconomyLoop {
                     if (dest != null) {
                         dest.addStoredAmount(cargo.amount);
                         if (m.inFaction) {
-                            dest.inFactionImports -= cargo.amount;
+                            dest.mInFactionImports -= cargo.amount;
                         } else {
-                            dest.globalImports -= cargo.amount;
+                            dest.mGlobalImports -= cargo.amount;
                         }
                     }
                 }
@@ -484,18 +477,18 @@ public class EconomyLoop {
                     if (src != null) {
                         src.addStoredAmount(cargo.amount);
                         if (m.inFaction) {
-                            src.inFactionExports -= cargo.amount;
+                            src.mInFactionExports -= cargo.amount;
                         } else {
-                            src.globalExports -= cargo.amount;
+                            src.mGlobalExports -= cargo.amount;
                         }
                     }
 
                     final CommodityCell dest = engine.getComCell(cargo.comID, m.destID);
                     if (dest != null) {
                         if (m.inFaction) {
-                            dest.inFactionImports -= cargo.amount;
+                            dest.mInFactionImports -= cargo.amount;
                         } else {
-                            dest.globalImports -= cargo.amount;
+                            dest.mGlobalImports -= cargo.amount;
                         }
                     }
                 }
@@ -510,9 +503,9 @@ public class EconomyLoop {
                     final CommodityCell dest = engine.getComCell(cargo.comID, m.destID);
                     if (dest != null) {
                         if (m.inFaction) {
-                            dest.inFactionImports -= cargo.amount;
+                            dest.mInFactionImports -= cargo.amount;
                         } else {
-                            dest.globalImports -= cargo.amount;
+                            dest.mGlobalImports -= cargo.amount;
                         }
                     }
                 }
@@ -527,7 +520,7 @@ public class EconomyLoop {
             }
         }
     
-        final Iterator<TradeMission> pastIt = engine.pastMissions.iterator();
+        final Iterator<TradeMission> pastIt = engine.mPastMissions.iterator();
         while (pastIt.hasNext()) {
             final TradeMission m = pastIt.next();
 
@@ -552,7 +545,7 @@ public class EconomyLoop {
             fuelCell.addStoredAmount(-mission.fuelCost);
             
         } else {
-            final float fuelCostFee = mission.fuelCost * fuelCell.spec.getBasePrice()
+            final float fuelCostFee = mission.fuelCost * fuelCell.mSpec.getUnmodifiedBasePrice()
                 * (isFactionFleet ? EconConfig.FORCED_FUEL_IMPORT_COST_MULT : 1f);
             
             mission.credits.modifyFlat(
@@ -602,17 +595,17 @@ public class EconomyLoop {
         final MarketFinanceRegistry registry = MarketFinanceRegistry.instance();
         final EconomyAPI econ = Global.getSector().getEconomy();
 
-        for (String marketID : engine.registeredMarkets) {
+        for (String marketID : engine.mRegisteredMarkets) {
             final MarketAPI market = econ.getMarket(marketID);
             if (market == null) continue;
             
-            final float wageCost = engine.info.getDailyWages(market);
+            final float wageCost = engine.mInfo.getDailyWages(market);
             registry.getLedger(marketID).add(WORKER_WAGES_KEY, -wageCost, getDesc(WORKER_WAGES_KEY));
         }
     }
 
     private final void redistributeFactionCredits(boolean includePlayerFaction) {
-        final double REDISTRIBUTION_STRENGTH = 0.2;
+        final double REDISTRIBUTION_STRENGTH = 0.2d;
         final int DAYS_AFTER_REDISTRIBUTION = 30;
 
         for (FactionAPI faction : Global.getSector().getAllFactions()) {
@@ -700,14 +693,13 @@ public class EconomyLoop {
     }
 
     private final void putMissionToPast(Iterator<TradeMission> it, TradeMission mission) {
-        engine.pastMissions.add(mission);
+        engine.mPastMissions.add(mission);
         it.remove();
 
         mission.durRemaining = EconConfig.HISTORY_LENGTH;
     }
 
     private final void applyServiceSectorEffects() {
-        // TODO make the solver give value to these outputs
         for (MarketAPI market : EconomyInfo.getMarketsCopy()) {
             applyServiceSectorEffectsToMarket(market);
         }
@@ -715,9 +707,9 @@ public class EconomyLoop {
 
     final void applyServiceSectorEffectsToMarket(MarketAPI market) {
         final String marketID = market.getId();
-        if (!engine.registeredMarkets.contains(marketID)) return;
+        if (!engine.mRegisteredMarkets.contains(marketID)) return;
 
-        final WorkerIndustryData idata = WorkerRegistry.instance().getRegisterData(marketID, Industries.POPULATION);
+        final IndustryWorkerData idata = WorkerRegistry.instance().getForceRegisterData(marketID, Industries.POPULATION);
 
         final float logiRatio = idata.getAssignedRatioForOutput(SERVICE_LOGISTICS);
         final float healthRatio = idata.getAssignedRatioForOutput(SERVICE_HEALTHCARE);
@@ -725,7 +717,7 @@ public class EconomyLoop {
         final float pubInfoRatio = idata.getAssignedRatioForOutput(SERVICE_PUBLIC_INFO);
         final float cultureRatio = idata.getAssignedRatioForOutput(SERVICE_CULTURE);
 
-        for (CommodityDomain dom : engine.comDomains.values()) {
+        for (CommodityDomain dom : engine.mComDomains.values()) {
             final CommodityCell cell = dom.getCell(marketID);
             cell.getConsumptionStat().modifyMult(SERVICE_LOGISTICS, 1f - logiRatio, str("serviceSectorLogisticsDesc"));
         }

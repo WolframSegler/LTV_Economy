@@ -19,7 +19,7 @@ import wfg.ltv_econ.economy.commodity.CommodityCell;
 import wfg.ltv_econ.economy.commodity.CommodityDomain;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
 import wfg.ltv_econ.economy.registry.WorkerRegistry;
-import wfg.ltv_econ.economy.registry.WorkerRegistry.WorkerIndustryData;
+import wfg.ltv_econ.economy.registry.WorkerRegistry.IndustryWorkerData;
 import wfg.ltv_econ.ui.reusable.ComIconPanel;
 import wfg.native_ui.internal.ui.core.UIContainer;
 import wfg.native_ui.ui.ComponentFactory;
@@ -29,7 +29,9 @@ import wfg.native_ui.ui.core.UIBuildableAPI;
 import wfg.native_ui.ui.visual.PieChart;
 import wfg.native_ui.ui.table.SortableTable;
 import wfg.native_ui.ui.table.SortableTable.TableRow;
-import wfg.native_ui.ui.table.SortableTable.cellAlg;
+import wfg.native_ui.ui.table.SortableTable.CellAlg;
+import wfg.native_ui.ui.table.SortableTable.ColumnData;
+import wfg.native_ui.ui.table.SortableTable.RowData;
 import wfg.native_ui.ui.visual.AbstractSpriteElement.SpriteElement;
 import wfg.native_ui.ui.visual.PieChart.PieSlice;
 import wfg.native_ui.ui.visual.TextWrapper;
@@ -79,7 +81,7 @@ public final class GlobalCommodityFlow extends UIContainer implements UIBuildabl
         final TextWrapper textPanel = new TextWrapper(LABEL_W, LABEL_H) {
 
             public void buildUI() {
-                final long value = engine.info.getGlobalProduction(comID);
+                final long value = engine.mInfo.getGlobalProduction(comID);
                 final String txt = str("uiTitleGlobalProd");
                 final String valueTxt = value < 1 ? "---" : NumFormat.engNotate(value);
 
@@ -101,7 +103,7 @@ public final class GlobalCommodityFlow extends UIContainer implements UIBuildabl
         final TextWrapper textPanel = new TextWrapper(LABEL_W, LABEL_H) {
 
             public void buildUI() {
-                final long value = engine.info.getGlobalDemand(comID);
+                final long value = engine.mInfo.getGlobalDemand(comID);
                 final String txt = str("uiTitleGlobalDemand");
                 final String valueTxt = value < 1 ? "---" : NumFormat.engNotate(value);
 
@@ -123,7 +125,7 @@ public final class GlobalCommodityFlow extends UIContainer implements UIBuildabl
         final TextWrapper textPanel = new TextWrapper(LABEL_W, LABEL_H) {
 
             public void buildUI() {
-                final long value = engine.info.getGlobalSurplus(comID);
+                final long value = engine.mInfo.getGlobalSurplus(comID);
                 final String txt = str("uiTitleGlobalSurplus");
                 final String valueTxt = value < 1 ? "---" : NumFormat.engNotate(value);
 
@@ -145,7 +147,7 @@ public final class GlobalCommodityFlow extends UIContainer implements UIBuildabl
         final TextWrapper textPanel = new TextWrapper(LABEL_W, LABEL_H) {
 
             public void buildUI() {
-                final long value = engine.info.getGlobalShortfall(comID);
+                final long value = engine.mInfo.getGlobalShortfall(comID);
                 final String txt = str("uiTitleGlobalShortfall");
                 final String valueTxt = value < 1 ? "---" : NumFormat.engNotate(value);
 
@@ -210,7 +212,7 @@ public final class GlobalCommodityFlow extends UIContainer implements UIBuildabl
         final TextWrapper textPanel = new TextWrapper(LABEL_W, LABEL_H) {
 
             public void buildUI() {
-                final int value = (int) engine.info.getGlobalAveragePrice(comID, 0);
+                final int value = (int) engine.mInfo.getGlobalAveragePrice(comID, 0);
                 final String txt = str("uiTitleGlobalAvgPrice");
                 final String valueTxt = com.isExotic() ? "Localized" : NumFormat.formatCredit(value);
 
@@ -230,7 +232,7 @@ public final class GlobalCommodityFlow extends UIContainer implements UIBuildabl
         final TextWrapper textPanel = new TextWrapper(LABEL_W, LABEL_H) {
 
             public void buildUI() {
-                final long value = engine.info.getGlobalStockpiles(comID);
+                final long value = engine.mInfo.getGlobalStockpiles(comID);
                 final String valueTxt = NumFormat.engNotate(value);
                 final String txt = str("uiTitleGlobalStockpiles");
 
@@ -251,7 +253,7 @@ public final class GlobalCommodityFlow extends UIContainer implements UIBuildabl
 
             public void buildUI() {
                 long value = 0;
-                for (WorkerIndustryData data : WorkerRegistry.instance().getRegistry()) {
+                for (IndustryWorkerData data : WorkerRegistry.instance().getRegistry()) {
                     value += data.getAssignedForOutput(comID);
                 }
                 final String txt = str("uiTitleGlobalWorkersAllocated");
@@ -294,39 +296,39 @@ public final class GlobalCommodityFlow extends UIContainer implements UIBuildabl
                 str("uiCtrlTxt"), str("uiClickTxt")
             });
         };
+
         { // Top 5 producers
         final SortableTable table = new SortableTable(TABLE_W, TABLE_H);
 
         table.addHeaders(
-            "", 40, null, true, false, 1, // Icon header
-            str("uiTableColony"), 100, str("uiTableColonyNameTitle"), true, true, 1,
-            str("uiTableProductionTitle"), 100, strf("uiTableDailyProdTitle", com.getName()), false, false, -1
+            new ColumnData("", 40, null, false, true, false, 1), // Icon header
+            new ColumnData(str("uiTableColony"), 100, str("uiTableColonyNameTitle"), true, true, true, 1),
+            new ColumnData(str("uiTableProductionTitle"), 100, strf("uiTableDailyProdTitle", com.getName()), true, false, false, -1)
         );
 
         final ArrayList<CommodityCell> producers = dom.getSortedByProduction(5);
 
         for (CommodityCell cell : producers) {
-
-            final String iconPath = cell.market.getFaction().getCrest();
+            final String iconPath = cell.mMarket.getFaction().getCrest();
             final SpriteElement iconPanel = new SpriteElement(24, 24, iconPath, null, null);
-            final Color textColor = cell.market.getFaction().getBaseUIColor();
+            final Color textColor = cell.mMarket.getFaction().getBaseUIColor();
             final float value = cell.getProduction(true);
-
-            table.addCell(iconPanel, cellAlg.LEFTPAD, null, null);
-            table.addCell(cell.market.getName(), cellAlg.LEFT, null, textColor);
-            table.addCell(NumFormat.engNotate(value), cellAlg.MID, value, textColor);
 
             final ClickHandler<TableRow> run = (row, isLeftClick) -> {
                 if (!NativeUiUtils.isCtrlDown() || !isLeftClick) return;
 
-                final SectorEntityToken target = cell.market.getPrimaryEntity();
+                final SectorEntityToken target = cell.mMarket.getPrimaryEntity();
                 if (target != null) {
                     Global.getSector().layInCourseFor(target);
                 }
             };
 
-            table.pushRow(
-                null, tableTp, run, null, null, null 
+            table.addRow(new RowData()
+                .cell(iconPanel, CellAlg.LEFTPAD, null, null)
+                .cell(cell.mMarket.getName(), CellAlg.LEFT, null, textColor)
+                .cell(NumFormat.engNotate(value), CellAlg.MID, value, textColor)
+                .styler(row -> row.tooltip.builder = tableTp)
+                .onClicked(run)
             );
         }
 
@@ -345,35 +347,34 @@ public final class GlobalCommodityFlow extends UIContainer implements UIBuildabl
         final SortableTable table = new SortableTable(TABLE_W, TABLE_H);
 
         table.addHeaders(
-            "", 40, null, true, false, 1, // Icon header
-            str("uiTableColony"), 100, str("uiTableColonyNameTitle"), true, true, 1,
-            str("uiTableDemandTitle"), 100, strf("uiTableDailyConsumptionTitle", com.getName()), false, false, -1
+            new ColumnData("", 40, null, false, true, false, 1), // Icon header
+            new ColumnData(str("uiTableColony"), 100, str("uiTableColonyNameTitle"), true, true, true, 1),
+            new ColumnData(str("uiTableDemandTitle"), 100, strf("uiTableDailyConsumptionTitle", com.getName()), true, false, false, -1)
         );
 
         final ArrayList<CommodityCell> consumers = dom.getSortedByTargetQuantum(5);
 
         for (CommodityCell cell : consumers) {
-
-            final String iconPath = cell.market.getFaction().getCrest();
+            final String iconPath = cell.mMarket.getFaction().getCrest();
             final SpriteElement iconPanel = new SpriteElement(24, 24, iconPath, null, null);
-            final Color textColor = cell.market.getFaction().getBaseUIColor();
+            final Color textColor = cell.mMarket.getFaction().getBaseUIColor();
             final float value = cell.getConsumption(true);
-
-            table.addCell(iconPanel, cellAlg.LEFTPAD, null, null);
-            table.addCell(cell.market.getName(), cellAlg.LEFT, null, textColor);
-            table.addCell(NumFormat.engNotate(value), cellAlg.MID, value, textColor);
 
             final ClickHandler<TableRow> run = (row, isLeftClick) -> {
                 if (!NativeUiUtils.isCtrlDown() || !isLeftClick) return;
 
-                final SectorEntityToken target = cell.market.getPrimaryEntity();
+                final SectorEntityToken target = cell.mMarket.getPrimaryEntity();
                 if (target != null) {
                     Global.getSector().layInCourseFor(target);
                 }
             };
 
-            table.pushRow(
-                null, tableTp, run, null, null, null 
+            table.addRow(new RowData()
+                .cell(iconPanel, CellAlg.LEFTPAD, null, null)
+                .cell(cell.mMarket.getName(), CellAlg.LEFT, null, textColor)
+                .cell(NumFormat.engNotate(value), CellAlg.MID, value, textColor)
+                .styler(row -> row.tooltip.builder = tableTp)
+                .onClicked(run)
             );
         }
 
@@ -390,18 +391,18 @@ public final class GlobalCommodityFlow extends UIContainer implements UIBuildabl
       
         { // Global export share per faction (percent)
         final ArrayList<PieSlice> data = new ArrayList<>();
-        final double globalExports = engine.info.getGlobalExportsWithInformal(comID);
+        final double globalExports = engine.mInfo.getGlobalExportsWithInformal(comID);
 
         if (globalExports > 0) {
             for (FactionAPI faction : factionList) {
-                final double factionFormalExports = engine.info.getFactionGlobalExports(comID, faction.getId());
+                final double factionFormalExports = engine.mInfo.getFactionGlobalExports(comID, faction.getId());
                 final float share = (float) (factionFormalExports / globalExports);
                 if (share >= PIE_CHART_THRESHOLD) {
                     data.add(new PieSlice(faction.getId(), faction.getBaseUIColor(), share));
                 }
             }
 
-            final double informalExports = engine.info.getGlobalInformalImports(comID);
+            final double informalExports = engine.mInfo.getGlobalInformalImports(comID);
             final float informalShare = (float) (informalExports / globalExports);
             if (informalShare >= PIE_CHART_THRESHOLD) {
                 data.add(new PieSlice(null, UIColors.INFORMAL_SECTOR, informalShare));
@@ -441,18 +442,18 @@ public final class GlobalCommodityFlow extends UIContainer implements UIBuildabl
 
         { // Global import share per faction (percent)
         final ArrayList<PieSlice> data = new ArrayList<>();
-        final double globalImports = engine.info.getGlobalImportsWithInformal(comID);
+        final double globalImports = engine.mInfo.getGlobalImportsWithInformal(comID);
 
         if (globalImports > 0d) {
             for (FactionAPI faction : factionList) {
-                final double factionFormalImports = engine.info.getFactionGlobalImports(comID, faction.getId());
+                final double factionFormalImports = engine.mInfo.getFactionGlobalImports(comID, faction.getId());
                 final float share = (float) (factionFormalImports / globalImports);
                 if (share >= PIE_CHART_THRESHOLD) {
                     data.add(new PieSlice(faction.getId(), faction.getBaseUIColor(), share));
                 }
             }
 
-            final double informalImports = engine.info.getGlobalInformalExports(comID);
+            final double informalImports = engine.mInfo.getGlobalInformalExports(comID);
             final float informalShare = (float) (informalImports / globalImports);
             if (informalShare >= PIE_CHART_THRESHOLD) {
                 data.add(new PieSlice(null, UIColors.INFORMAL_SECTOR, informalShare));
@@ -492,9 +493,9 @@ public final class GlobalCommodityFlow extends UIContainer implements UIBuildabl
 
         { // Trade breakdown (percent)
         final ArrayList<PieSlice> data = new ArrayList<>();
-        final double globalExports = engine.info.getGlobalExports(comID);
-        final double inFactionExports = engine.info.getInFactionExports(comID);
-        final double informalExports = engine.info.getGlobalInformalExports(comID);
+        final double globalExports = engine.mInfo.getGlobalExports(comID);
+        final double inFactionExports = engine.mInfo.getInFactionExports(comID);
+        final double informalExports = engine.mInfo.getGlobalInformalExports(comID);
         final double total = globalExports + inFactionExports + informalExports;
         final float globalTradeShare = (float) (globalExports / total);
         final float inFactionTradeShare = (float) (inFactionExports / total);

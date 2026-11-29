@@ -296,17 +296,17 @@ public class LtvEconFleetRouteManager extends BaseRouteFleetManager implements F
 				final CommodityCell srcCell = engine.getComCell(com.comID, mission.srcID);
 				if (srcCell != null) {
 					if (mission.inFaction) {
-						srcCell.inFactionExports -= lost;
+						srcCell.mInFactionExports -= lost;
 					} else {
-						srcCell.globalExports -= lost;
+						srcCell.mGlobalExports -= lost;
 					}
 				}
 				final CommodityCell destCell = engine.getComCell(com.comID, mission.destID);
 				if (destCell != null) {
 					if (mission.inFaction) {
-						destCell.inFactionImports -= lost;
+						destCell.mInFactionImports -= lost;
 					} else {
-						destCell.globalImports -= lost;
+						destCell.mGlobalImports -= lost;
 					}
 				}
 			}

@@ -4,12 +4,13 @@ import wfg.ltv_econ.economy.commodity.BasePriceCalculator.TransactionDirection;
 
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
-import static wfg.ltv_econ.economy.commodity.BasePriceCalculator.*;
+
+import java.util.function.DoubleUnaryOperator;
 
 public class BasePriceCalculatorTest {
     private static final float BASE_PRICE = 18.0f;
     private static final float DEMAND = 100.0f;
-    private static final double TOLERANCE = 0.01;   // 1% relative tolerance for integral comparisons
+    private static final double TOLERANCE = 0.005d;
 
     @Test
     public void sellToEntity_MoreUnits_LowerAveragePrice() {
@@ -95,12 +96,11 @@ public class BasePriceCalculatorTest {
     }
 
     @Test
-    public void neutralPrice_ReturnsInstantaneousPrice() {
-        final double stored = 80.0;
-        final float neutral = BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, stored, BASE_PRICE, DEMAND);
-        final float buy1 = BasePriceCalculator.getUnitPrice(TransactionDirection.ENTITY_SELLING, 0, stored, BASE_PRICE, DEMAND);
-        assertEquals(neutral, buy1, 1e-6,
-                "Neutral with zero amount should return instantaneous price, same as zero buy");
+    public void zeroAmount_ReturnsInstantaneousPrice() {
+        final double stored = 70.0;
+        final float p1 = BasePriceCalculator.getUnitPrice(TransactionDirection.ENTITY_BUYING, 0, stored, BASE_PRICE, DEMAND);
+        final float p2 = BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, stored, BASE_PRICE, DEMAND);
+        assertEquals(p1, p2, 1e-6, "Neutral with zero amount should return instantaneous price, same as zero buy");
     }
 
     @Test
@@ -128,14 +128,6 @@ public class BasePriceCalculatorTest {
         assertTrue(avgBuy >= 1.0f, "Price floor should be at least 1");
         assertTrue(avgSell >= 1.0f, "Price floor should be at least 1");
         assertTrue(neutral >= 1.0f, "Price floor should be at least 1");
-    }
-
-    @Test
-    public void zeroAmount_ReturnsInstantaneousPrice() {
-        final double stored = 70.0;
-        final float p1 = BasePriceCalculator.getUnitPrice(TransactionDirection.ENTITY_BUYING, 0, stored, BASE_PRICE, DEMAND);
-        final float p2 = BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, stored, BASE_PRICE, DEMAND);
-        assertEquals(p1, p2, 1e-6);
     }
 
     @Test
@@ -168,7 +160,7 @@ public class BasePriceCalculatorTest {
     }
 
     @Test
-    public void sellThenBuy_NetLoss() {
+    public void sellThenBuy_NetZero() {
         final double stored = DEMAND + 20;
         final long amount = 50;
 
@@ -184,7 +176,7 @@ public class BasePriceCalculatorTest {
     }
 
     @Test
-    public void buyThenSell_NetLoss() {
+    public void buyThenSell_NetZero() {
         final double stored = DEMAND - 20;
         final long amount = 40;
 
@@ -210,6 +202,17 @@ public class BasePriceCalculatorTest {
     }
 
     @Test
+    public void averagePriceDecreasesWithStoredStock() {
+        final long amount = 20;
+        float last = Float.POSITIVE_INFINITY;
+        for (double stored : new double[]{-100, -10, 0, 100, 500, 5000}) {
+            final float avg = BasePriceCalculator.getUnitPrice(TransactionDirection.ENTITY_SELLING, amount, stored, BASE_PRICE, DEMAND);
+            assertTrue(avg < last, "Avg should decrease as stored increases: stored=" + stored);
+            last = avg;
+        }
+    }
+
+    @Test
     public void tinyBuyInExcessGivesLowPrice() {
         final double stored = DEMAND * 1000;
         final float avg = BasePriceCalculator.getUnitPrice(TransactionDirection.ENTITY_SELLING, 1, stored, BASE_PRICE, DEMAND);
@@ -231,8 +234,6 @@ public class BasePriceCalculatorTest {
         assertTrue(Float.isFinite(avg) && avg > 0);
     }
 
-    // ---- clamping enforcement --------------------------------------------------
-
     @Test
     public void massiveExcessHitsFloor() {
         final double stored = 1e9;
@@ -247,22 +248,34 @@ public class BasePriceCalculatorTest {
         assertEquals(BASE_PRICE * BasePriceCalculator.PRICE_MULT_CEILING, avg, 0.01);
     }
 
-    // ---- demand flooring -------------------------------------------------------
+    @Test
+    public void integralNeverExceedsCeiling() {
+        // Buying from deep deficit into deeper deficit. Average must not exceed ceiling
+        final float avg = BasePriceCalculator.getUnitPrice(TransactionDirection.ENTITY_SELLING, 100, -10_000, BASE_PRICE, DEMAND);
+        assertTrue(avg <= BASE_PRICE * BasePriceCalculator.PRICE_MULT_CEILING + 0.01,
+            "Integral average must respect ceiling");
+    }
 
     @Test
     public void demandBelowInherentFloorIsIgnored() {
-        final float tinyDemand = 2f;
-        // stock = INHERENT_DEMAND -> equilibrium
-        final float p = BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, INHERENT_DEMAND, BASE_PRICE, tinyDemand);
+        final double tinyDemand = BasePriceCalculator.INHERENT_DEMAND / 2d;
+        // Stock = floored demand → s/d = 1 → equilibrium
+        final float p = BasePriceCalculator.getUnitPrice(
+            TransactionDirection.NEUTRAL, 0,
+            BasePriceCalculator.INHERENT_DEMAND, BASE_PRICE, tinyDemand);
         assertEquals(BASE_PRICE, p, 0.01);
     }
 
-    // ---- edge numbers ----------------------------------------------------------
-
     @Test
     public void stockZeroIsValid() {
-        final float avg = BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, 0, BASE_PRICE, DEMAND);
+        final float avg = BasePriceCalculator.getUnitPrice(
+            TransactionDirection.NEUTRAL, 0, 0, BASE_PRICE, DEMAND);
         assertTrue(avg > 0 && Float.isFinite(avg));
+
+        // m(0) is bounded by the asymptotes for any anchor configuration.
+        final double m = avg / BASE_PRICE;
+        assertTrue(m > BasePriceCalculator.PRICE_MULT_FLOOR);
+        assertTrue(m < BasePriceCalculator.PRICE_MULT_CEILING);
     }
 
     @Test
@@ -272,17 +285,12 @@ public class BasePriceCalculatorTest {
         assertTrue(avg >= BASE_PRICE * BasePriceCalculator.PRICE_MULT_FLOOR);
     }
 
-    // ---- transaction direction consistency ------------------------------------
-
     @Test
     public void entityBuyingIncreasesStock() {
-        // No direct assertion; just validates the call does not crash.
         BasePriceCalculator.getUnitPrice(TransactionDirection.ENTITY_BUYING, 30, 50, BASE_PRICE, DEMAND);
-    }
-
-    @Test
-    public void entitySellingDecreasesStock() {
-        BasePriceCalculator.getUnitPrice(TransactionDirection.ENTITY_SELLING, 20, 50, BASE_PRICE, DEMAND);
+        final float buyAvg = BasePriceCalculator.getUnitPrice(TransactionDirection.ENTITY_BUYING, 30, DEMAND, BASE_PRICE, DEMAND);
+        final float neutral = BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, DEMAND, BASE_PRICE, DEMAND);
+        assertTrue(buyAvg < neutral);
     }
 
     @Test
@@ -292,8 +300,6 @@ public class BasePriceCalculatorTest {
         final float p2 = BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 100, stored, BASE_PRICE, DEMAND);
         assertEquals(p1, p2, 0.01);
     }
-
-    // ---- additivity for complex splits -----------------------------------------
 
     @Test
     public void threeWaySplitSameTotalCost() {
@@ -334,8 +340,6 @@ public class BasePriceCalculatorTest {
                 "Total revenue additive when crossing from negative to positive stock");
     }
 
-    // ---- base price scaling ----------------------------------------------------
-
     @Test
     public void priceScalesLinearlyWithBasePrice() {
         final double stored = DEMAND - 10;
@@ -346,10 +350,8 @@ public class BasePriceCalculatorTest {
         assertEquals(p1 * 2.0, p2, 0.01);
     }
 
-    // ---- regression safety (snapshot a few known points) -----------------------
-
     @Test
-    public void regressionSnapshot_EquilibriumBuy() {
+    public void equilibriumBuy_RaisesAveragePrice() {
         final double stored = DEMAND;
         final float avg = BasePriceCalculator.getUnitPrice(TransactionDirection.ENTITY_SELLING, 10, stored, BASE_PRICE, DEMAND);
         assertTrue(avg > BASE_PRICE && avg < BASE_PRICE * 1.5,
@@ -363,8 +365,6 @@ public class BasePriceCalculatorTest {
         assertTrue(avg > BASE_PRICE * 2 && avg <= BASE_PRICE * BasePriceCalculator.PRICE_MULT_CEILING);
     }
 
-    // ---- continuity ------------------------------------------------------------
-
     @Test
     public void priceFunctionIsContinuousAtZero() {
         // Instantaneous multiplier near s=0 from left and right should be close to m(0)
@@ -374,5 +374,84 @@ public class BasePriceCalculatorTest {
         final float atZero = BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, 0.0, BASE_PRICE, DEMAND);
         assertEquals(atZero, left,  1e-4, "Continuity from left at zero");
         assertEquals(atZero, right, 1e-4, "Continuity from right at zero");
+    }
+
+    @Test
+    public void derivativeIsContinuousAtAnchor() {
+        final double anchorStock = BasePriceCalculator.DEFICIT_ANCHOR_RATIO * DEMAND;
+
+        final DoubleUnaryOperator gapAt = h -> {
+            final double leftSlope = (BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, anchorStock, BASE_PRICE, DEMAND)
+                                    - BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, anchorStock - h, BASE_PRICE, DEMAND)) / h;
+            final double rightSlope = (BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, anchorStock + h, BASE_PRICE, DEMAND)
+                                    - BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, anchorStock, BASE_PRICE, DEMAND)) / h;
+            return Math.abs(leftSlope - rightSlope);
+        };
+
+        final double h = 1.0;
+        final double gapBig = gapAt.applyAsDouble(h);
+        final double gapSmall = gapAt.applyAsDouble(h / 2);
+        final double ratio = gapBig / gapSmall;
+
+        assertEquals(2.0, ratio, 0.3,
+            "Gap should halve when h halves (C¹ signature). "
+            + "ratio=" + ratio + " gapBig=" + gapBig + " gapSmall=" + gapSmall);
+    }
+
+    @Test
+    public void derivativeIsContinuousAtAnchor_numeric() {
+        final double anchorStock = BasePriceCalculator.DEFICIT_ANCHOR_RATIO * DEMAND;
+
+        // Compute h from the second-derivative jump so the O(h·jump) error stays
+        // well below tolerance. Clamp to a range where float roundoff doesn't dominate.
+        final double a = BasePriceCalculator.BLEND_SHIFT_FRACTION * DEMAND;
+        final double r0d = anchorStock;
+        final double m0 = BasePriceCalculator.DEFICIT_ANCHOR_MULT;
+        final double C  = BasePriceCalculator.PRICE_MULT_CEILING;
+        final double F  = BasePriceCalculator.PRICE_MULT_FLOOR;
+        final double E  = BasePriceCalculator.EXCESS_EXPONENT;
+        final double NTF = BasePriceCalculator.NEGATIVE_TAIL_FACTOR;
+
+        final double mSecondLeft  = -(C - m0) * (NTF / DEMAND) * (NTF / DEMAND);
+        final double mSecondRight = (m0 - F) * E * (E + 1) / ((r0d + a) * (r0d + a));
+        final double jump = Math.abs(mSecondLeft + mSecondRight);
+
+        // Target: (h/2)·jump·basePrice < tolerance/2
+        final double target = TOLERANCE * 0.5 / (jump * BASE_PRICE);
+        final double h = Math.max(1e-3, Math.min(0.5, target));
+
+        final double leftSlope = (BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, anchorStock, BASE_PRICE, DEMAND)
+                                - BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, anchorStock - h, BASE_PRICE, DEMAND)) / h;
+        final double rightSlope = (BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, anchorStock + h, BASE_PRICE, DEMAND)
+                                - BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, anchorStock, BASE_PRICE, DEMAND)) / h;
+        assertEquals(leftSlope, rightSlope, TOLERANCE,
+            "Numeric derivative continuity at anchor (h=" + h + "). "
+            + "leftSlope=" + leftSlope + " rightSlope=" + rightSlope);
+    }
+
+    @Test
+    public void anchor_AtDeficitBound_IsDeficitMult() {
+        final double stock = BasePriceCalculator.DEFICIT_ANCHOR_RATIO * DEMAND;
+        final float p = BasePriceCalculator.getUnitPrice(
+            TransactionDirection.NEUTRAL, 0, stock, BASE_PRICE, DEMAND);
+        assertEquals(BASE_PRICE * BasePriceCalculator.DEFICIT_ANCHOR_MULT, p, 0.01);
+    }
+
+    @Test
+    public void anchor_AtExcessAnchor_IsExcessMult() {
+        final double stock = BasePriceCalculator.EXCESS_ANCHOR_RATIO * DEMAND;
+        final float p = BasePriceCalculator.getUnitPrice(
+            TransactionDirection.NEUTRAL, 0, stock, BASE_PRICE, DEMAND);
+        assertEquals(BASE_PRICE * BasePriceCalculator.EXCESS_ANCHOR_MULT, p, 0.01);
+    }
+
+    @Test
+    public void demandFloorAppliesToDeficitBranch() {
+        // With the floor, both tiny demand values should produce identical prices
+        // (both floor to INHERENT_DEMAND). Without the floor, they'd differ.
+        final float p1 = BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, -50, BASE_PRICE, 2f);
+        final float p2 = BasePriceCalculator.getUnitPrice(TransactionDirection.NEUTRAL, 0, -50, BASE_PRICE, 5f);
+        assertEquals(p1, p2, 0.001f,
+            "Both below INHERENT_DEMAND should floor to the same value");
     }
 }

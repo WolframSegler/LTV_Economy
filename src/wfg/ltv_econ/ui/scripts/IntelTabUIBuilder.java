@@ -1,14 +1,13 @@
 package wfg.ltv_econ.ui.scripts;
 
 import com.fs.starfarer.api.campaign.CoreUITabId;
-import com.fs.starfarer.api.ui.UIComponentAPI;
-import com.fs.starfarer.api.ui.UIPanelAPI;
 import com.fs.starfarer.campaign.CampaignEngine;
 import com.fs.starfarer.campaign.comms.IntelTabData;
 
 import wfg.ltv_econ.constant.strings.LocalizedStrings;
 import wfg.ltv_econ.ui.economyTab.EconomyOverviewPanel;
-import wfg.ltv_econ.ui.reusable.AbstractTabButtonInjector;
+import wfg.native_ui.ui.core.UIElementAPI;
+import wfg.utils.ui.AbstractTabButtonInjector;
 
 public final class IntelTabUIBuilder extends AbstractTabButtonInjector {
     private final IntelTabData tabData = CampaignEngine.getInstance().getUIData().getIntelData();
@@ -29,7 +28,7 @@ public final class IntelTabUIBuilder extends AbstractTabButtonInjector {
         return LocalizedStrings.str("uiBtnTitleEconomy");
     }
 
-    protected UIComponentAPI createCustomComponent(UIPanelAPI parent) {
+    protected UIElementAPI createContent() {
         return new EconomyOverviewPanel();
     }
 }

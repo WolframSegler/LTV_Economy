@@ -43,7 +43,6 @@ import wfg.native_ui.internal.ui.core.UIContainer;
 import wfg.native_ui.ui.ComponentFactory;
 import wfg.native_ui.ui.component.InputSnapshotComp;
 import wfg.native_ui.ui.component.NativeComponents;
-import wfg.native_ui.ui.functional.ClickHandler;
 import wfg.native_ui.ui.component.OutlineComp.OutlineType;
 import wfg.native_ui.ui.component.TooltipComp.TooltipBuilder;
 import wfg.native_ui.ui.core.UIContainerAPI;
@@ -53,8 +52,9 @@ import wfg.native_ui.ui.widget.Button;
 import wfg.native_ui.ui.widget.CheckboxButton;
 import wfg.native_ui.ui.widget.Button.CutStyle;
 import wfg.native_ui.ui.table.SortableTable;
-import wfg.native_ui.ui.table.SortableTable.TableRow;
-import wfg.native_ui.ui.table.SortableTable.cellAlg;
+import wfg.native_ui.ui.table.SortableTable.CellAlg;
+import wfg.native_ui.ui.table.SortableTable.ColumnData;
+import wfg.native_ui.ui.table.SortableTable.RowData;
 import wfg.native_ui.ui.visual.AbstractSpriteElement.SpriteElement;
 import wfg.native_ui.ui.visual.TextWrapper;
 import wfg.native_ui.ui.functional.CallbackRunnable;
@@ -85,10 +85,10 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
 
     public final static int iconSize = 24;
 
-    private final MarketAPI m_market;
-    private final FactionSpecAPI m_faction;
+    private final MarketAPI mMarket;
+    private final FactionSpecAPI mFaction;
 
-    private CommoditySpecAPI m_com;
+    private CommoditySpecAPI mCom;
     public MarketAPI selectedMarket = null;
 
     public CheckboxButton footer = null;
@@ -101,9 +101,9 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
     public ComDetailDialog(MarketAPI market, FactionSpecAPI faction, CommoditySpecAPI com) {
         super(PANEL_W, PANEL_H, null, null, str("uiDismiss"));
 
-        m_market = market;
-        m_faction = faction;
-        m_com = com;
+        mMarket = market;
+        mFaction = faction;
+        mCom = com;
 
         setConfirmShortcut();
 
@@ -149,10 +149,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
 
         section1 = new UIContainer(SECT1_WIDTH, SECT1_HEIGHT);
 
-        final TooltipMakerAPI tp = ComponentFactory.createTooltip(SECT1_WIDTH, false);
-        ComponentFactory.addTooltip(tp, SECT1_HEIGHT, false, section1).inTL(0, 0);
-
-        createSection1(section1, tp);
+        createSection1(section1);
         add(section1).inTL(pad, pad);
     }
 
@@ -190,36 +187,39 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
         add(section4).inBR(pad, BUTTON_H + pad*2 + opad);
     }
 
-    private void createSection1(UIContainerAPI section, TooltipMakerAPI tooltip) {
-        if (m_com == null) return;
+    private void createSection1(UIContainerAPI section) {
+        if (mCom == null) return;
         final EconomyEngine engine = EconomyEngine.instance();
 
-        tooltip.addSectionHeading(m_com.getName(), Alignment.MID, pad);
-        final int headerHeight = (int) tooltip.getPrev().getPosition().getHeight();
+        final LabelAPI head = settings.createLabel(mCom.getName(), Fonts.ORBITRON_12);
+        head.setColor(base);
+        head.setAlignment(Alignment.MID);
+        final int headLblH = (int) head.getPosition().getHeight() + 3;
+        head.getPosition().setSize(SECT1_WIDTH, headLblH);
+        head.setBackgroundColor(dark);
+        section.add(head).inTL(0f, 0f);
 
         // Icons
         final int iconSize = (int) (section.getHeight() / 2.2f);
+        final int iconX = 3 * opad;
+        final int iconYInverted = (SECT1_HEIGHT - iconSize) / 2 + headLblH;
 
         final ComIconPanel iconLeft = new ComIconPanel(iconSize, iconSize,
-            null, null, m_com, m_faction
+            null, null, mCom, mFaction
         );
 
-        iconLeft.pos().inTL(opad * 3,
-            (SECT1_HEIGHT - iconSize) / 2 + headerHeight);
-        section.add(iconLeft);
+        section.add(iconLeft).inTL(iconX, iconYInverted);
 
         final ComIconPanel iconRight = new ComIconPanel(iconSize, iconSize,
-            null, null, m_com, m_faction
+            null, null, mCom, mFaction
         );
 
-        iconRight.pos().inTL(SECT1_WIDTH - iconSize - opad * 3,
-            (SECT1_HEIGHT - iconSize) / 2 + headerHeight);
-        section.add(iconRight);
+        section.add(iconRight).inTR(iconX, iconYInverted);
 
         // Text
-        final String comID = m_com.getId();
-        final int baseY = (int) (headerHeight + hpad*3);
-        final Color baseColor = m_faction.getBaseUIColor();
+        final String comID = mCom.getId();
+        final int baseY = (int) (headLblH + hpad*3);
+        final Color baseColor = mFaction.getBaseUIColor();
         { // Global market value
             final TextWrapper textPanel = new TextWrapper(170, 0) {
                 @Override
@@ -236,7 +236,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
                     tooltip.builder = (tp, exp) -> {
                         final int discount = (int)((1f - EconConfig.FACTION_EXCHANGE_MULT)*100);
 
-                        tp.addPara(strf("uiTpTxtGlobalMarketValue", m_com.getName()),
+                        tp.addPara(strf("uiTpTxtGlobalMarketValue", mCom.getName()),
                             pad, new Color[] {base, highlight},
                             Integer.toString(EconConfig.HISTORY_LENGTH), discount + "%"
                         );
@@ -247,7 +247,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
                 }
             };
 
-            tooltip.addComponent(textPanel).inTL(
+            section.add(textPanel).inTL(
                 (SECT1_WIDTH / 3f) - textPanel.getWidth(), baseY
             );
         }
@@ -255,7 +255,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
             final TextWrapper textPanel = new TextWrapper(170, 0) {
                 @Override
                 public void buildUI() {
-                    final double value = engine.info.getGlobalExports(comID);
+                    final double value = engine.mInfo.getGlobalExports(comID);
                     final String valueTxt = value < 1d ? "---" :  NumFormat.engNotate(value);
 
                     ComponentFactory.addCaptionValueBlock(
@@ -265,7 +265,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
 
                     tooltip.width = 460f;
                     tooltip.builder = (tp, exp) -> {
-                        tp.addPara(strf("uiTpTxtGlobalExports",  m_com.getName()), pad);
+                        tp.addPara(strf("uiTpTxtGlobalExports",  mCom.getName()), pad);
                     };
                     tooltip.positioner = (tp, exp) -> {
                         NativeUiUtils.anchorPanel(tp, this, AnchorType.RightTop, opad);
@@ -273,7 +273,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
                 }
             };
 
-            tooltip.addComponent(textPanel).inTL(
+            section.add(textPanel).inTL(
                 (SECT1_WIDTH - textPanel.getWidth()) / 2f, baseY
             );
         }
@@ -282,7 +282,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
             final FactionAPI currFaction;
 
             if (selectedMarket != null) currFaction = selectedMarket.getFaction();
-            else currFaction = Global.getSector().getFaction(m_faction.getId());
+            else currFaction = Global.getSector().getFaction(mFaction.getId());
 
             final TextWrapper textPanel = new TextWrapper(210, 0) {
                 @Override
@@ -293,10 +293,10 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
                     final String txt = strf("uiTitleTotalFactionExports", factionName);
 
                     final String globalValue = NumFormat.engNotate(
-                        engine.info.getFactionGlobalExports(comID, currFaction.getId())
+                        engine.mInfo.getFactionGlobalExports(comID, currFaction.getId())
                     );
                     final String inFactionValue = NumFormat.engNotate(
-                        engine.info.getFactionInFactionExports(comID, currFaction.getId())
+                        engine.mInfo.getFactionInFactionExports(comID, currFaction.getId())
                     );
 
                     final String valueTxt = globalValue + "  |  " + inFactionValue;
@@ -328,7 +328,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
                 }
             };
 
-            tooltip.addComponent(textPanel).inTL(SECT1_WIDTH*2 / 3f, baseY);
+            section.add(textPanel).inTL(SECT1_WIDTH*2 / 3f, baseY);
         }
 
         final int baseRow2Y = baseY * 3 + pad;
@@ -337,11 +337,11 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
             final TextWrapper textPanel = new TextWrapper(250, 0) {
                 @Override
                 public void buildUI() {
-                    final String factionName = m_faction.getDisplayName();
+                    final String factionName = mFaction.getDisplayName();
                     final String txt = strf("uiTitleFactionMarketShare", factionName);
 
-                    final String valueTxt = (int)(engine.info.getFactionExportShare(
-                        comID, m_faction.getId()
+                    final String valueTxt = (int)(engine.mInfo.getFactionExportShare(
+                        comID, mFaction.getId()
                     ) * 100) + "%";
 
                     ComponentFactory.addCaptionValueBlock(
@@ -351,7 +351,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
 
                     tooltip.width = 460f;
                     tooltip.builder = (tp, exp) -> {
-                        tp.addPara(strf("uiTpTxtFactionMarketShare", m_com.getName(), m_faction.getPersonNamePrefix()), pad);
+                        tp.addPara(strf("uiTpTxtFactionMarketShare", mCom.getName(), mFaction.getPersonNamePrefix()), pad);
                     };
                     tooltip.positioner = (tp, exp) -> {
                         NativeUiUtils.anchorPanel(tp, this, AnchorType.RightTop, opad);
@@ -359,7 +359,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
                 }
             };
 
-            tooltip.addComponent(textPanel).inTL(
+            section.add(textPanel).inTL(
                 (SECT1_WIDTH - textPanel.getWidth()) / 2f, baseRow2Y
             );
         }
@@ -371,7 +371,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
                     final String factionName = selectedMarket.getFaction().getDisplayName();
                     final String txt = strf("uiTitleFactionMarketShare", factionName);
 
-                    final String valueTxt = (int) (engine.info.getFactionExportShare(
+                    final String valueTxt = (int) (engine.mInfo.getFactionExportShare(
                         comID, selectedMarket.getFactionId()
                     ) * 100) + "%";
 
@@ -383,7 +383,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
 
                     tooltip.width = 460f;
                     tooltip.builder = (tp, exp) -> {
-                        tp.addPara(strf("uiTpTxtFactionMarketShare", m_com.getName(), selectedMarket.getFaction().getDisplayName()), pad);
+                        tp.addPara(strf("uiTpTxtFactionMarketShare", mCom.getName(), selectedMarket.getFaction().getDisplayName()), pad);
                     };
                     tooltip.positioner = (tp, exp) -> {
                         NativeUiUtils.anchorPanel(tp, this, AnchorType.RightTop, opad);
@@ -395,11 +395,11 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
             final TextWrapper textPanelRight = new TextWrapper(250, 0) {
                 @Override
                 public void buildUI() {
-                    final String factionName = m_faction.getDisplayName();
+                    final String factionName = mFaction.getDisplayName();
                     final String txt = strf("uiTitleFactionMarketShare", factionName);
 
-                    final String valueTxt = (int) (engine.info.getFactionExportShare(
-                        comID, m_faction.getId()
+                    final String valueTxt = (int) (engine.mInfo.getFactionExportShare(
+                        comID, mFaction.getId()
                     ) * 100) + "%";
 
                     ComponentFactory.addCaptionValueBlock(
@@ -409,7 +409,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
 
                     tooltip.width = 460f;
                     tooltip.builder = (tp, exp) -> {
-                        tp.addPara(strf("uiTpTxtFactionMarketShare", m_com.getName(), m_faction.getPersonNamePrefix()), pad);
+                        tp.addPara(strf("uiTpTxtFactionMarketShare", mCom.getName(), mFaction.getPersonNamePrefix()), pad);
                     };
                     tooltip.positioner = (tp, exp) -> {
                         NativeUiUtils.anchorPanel(tp, this, AnchorType.RightTop, opad);
@@ -417,23 +417,23 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
                 }
             };
 
-            tooltip.addComponent(textPanelLeft).inTL(
+            section.add(textPanelLeft).inTL(
                 (SECT1_WIDTH / 3f) - (textPanelLeft.getWidth() / 2f), baseRow2Y
             );
-            tooltip.addComponent(textPanelRight).inTL(
+            section.add(textPanelRight).inTL(
                 (SECT1_WIDTH*2 / 3f) - (textPanelRight.getWidth() / 2f), baseRow2Y
             );
         }
     }
 
     private void createSection2(UIContainerAPI section, TooltipMakerAPI tooltip) {
-        if (m_market == null) return;
+        if (mMarket == null) return;
 
         final int mapHeight = (int) section.getHeight() - 2 * opad;
 
-        final StarSystemAPI starSystem = m_market.getStarSystem();
-        final String title = selectedMarket == null ? m_market.getName() :
-            strf("uiTwoNameAndSeparator", m_market.getName(), selectedMarket.getName());
+        final StarSystemAPI starSystem = mMarket.getStarSystem();
+        final String title = selectedMarket == null ? mMarket.getName() :
+            strf("uiTwoNameAndSeparator", mMarket.getName(), selectedMarket.getName());
 
         final MapParams params = new MapParams();
         params.showFilter = false;
@@ -443,7 +443,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
         params.starSelectionRadiusMult = 0f;
 
         params.showSystem(starSystem);
-        params.showMarket(m_market, 1);
+        params.showMarket(mMarket, 1);
 
         if (selectedMarket != null) {
             params.showSystem(selectedMarket.getStarSystem());
@@ -504,7 +504,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
         consumerButton.setAppendShortcutToText(true);
 
         section.add(producerButton).inTL(0, -btnHeight);
-        section.add(consumerButton).inTL(btnWidth, -btnHeight);
+        section.add(consumerButton).leftOfBottom(producerButton, 0f);
         
         if (mode == 0) {
             producerButton.setChecked(true);
@@ -518,7 +518,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
             SECT3_WIDTH, SECT3_HEIGHT, 20, 30
         );
 
-        final String comID = m_com.getId();
+        final String comID = mCom.getId();
         final String creditHeader = mode == 0 ? str("uiTableIncomeTitle") : str("uiTableValue");
 
         final String marketTpDesc = mode == 0 ? str("uiTpTxtMarketShare1") : str("uiTpTxtMarketShare2");
@@ -537,15 +537,15 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
 
         table.tooltipWidth = 500;
         table.addHeaders( // 876 pixels wide
-            "", 0.04 * SECT3_WIDTH, null, true, false, 1,
-            str("uiTableColony"), 0.18 * SECT3_WIDTH, str("uiTableTpTxtColony"), true, true, 1,
-            str("uiTableSize"), 0.09 * SECT3_WIDTH, str("uiTableSizeTpTxt"), false, false, -1,
-            str("uiTableFaction"), 0.17 * SECT3_WIDTH, str("uiTableFactionTpTxt"), false, false, -1,
-            str("uiTableQuantity"), 0.05 * SECT3_WIDTH, quantityTooltip, true, true, 2,
-            "", 0.13 * SECT3_WIDTH, null, true, false, 2,
-            str("uiTableAccessibility"), 0.11 * SECT3_WIDTH, str("uiTableAccessibilityTpTxt"), false, false, -1,
-            str("uiTableMarketShare"), 0.12 * SECT3_WIDTH, marketTpDesc, false, false, -1,
-            creditHeader, 0.11 * SECT3_WIDTH, creditTpDesc, false, false, -1
+            new ColumnData("", 0.04f * SECT3_WIDTH, null, false, true, false, 1),
+            new ColumnData(str("uiTableColony"), 0.18f * SECT3_WIDTH, str("uiTableTpTxtColony"), true, true, true, 1),
+            new ColumnData(str("uiTableSize"), 0.09f * SECT3_WIDTH, str("uiTableSizeTpTxt"), true, false, false, -1),
+            new ColumnData(str("uiTableFaction"), 0.17f * SECT3_WIDTH, str("uiTableFactionTpTxt"), true, false, false, -1),
+            new ColumnData(str("uiTableQuantity"), 0.05f * SECT3_WIDTH, quantityTooltip, true, true, true, 2),
+            new ColumnData("", 0.13f * SECT3_WIDTH, null, false, true, false, 2),
+            new ColumnData(str("uiTableAccessibility"), 0.11f * SECT3_WIDTH, str("uiTableAccessibilityTpTxt"), true, false, false, -1),
+            new ColumnData(str("uiTableMarketShare"), 0.12f * SECT3_WIDTH, marketTpDesc, true, false, false, -1),
+            new ColumnData(creditHeader, 0.11f * SECT3_WIDTH, creditTpDesc, true, false, false, -1)
         );
 
         final EconomyEngine engine = EconomyEngine.instance();
@@ -579,8 +579,8 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
 
             final int accessibility = (int) (market.getAccessibilityMod().computeEffective(0) * 100);
 
-            final int marketShare = mode == 0 ? engine.info.getExportMarketShare(comID, marketID) :
-                engine.info.getImportMarketShare(comID, marketID);
+            final int marketShare = mode == 0 ? engine.mInfo.getExportMarketShare(comID, marketID) :
+                engine.mInfo.getImportMarketShare(comID, marketID);
 
             final long incomeValue = MarketFinanceRegistry.instance().getLedger(marketID).getLastMonth(
                 (mode == 0 ? TRADE_EXPORT_KEY : TRADE_IMPORT_KEY) + comID
@@ -588,58 +588,54 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
 
             final Color textColor = market.getFaction().getBaseUIColor();
 
-            table.addCell(iconPanel, cellAlg.LEFTPAD, null, null);
-            table.addCell(market.getName(), cellAlg.LEFTPAD, null, textColor);
-            table.addCell(market.getSize(), cellAlg.MID, null, textColor);
-            table.addCell(factionName, cellAlg.MID, null, textColor);
-            table.addCell(NumFormat.engNotate(quantity), cellAlg.MID, quantity, null);
-            table.addCell(infoBar, cellAlg.MID, null, null);
-            table.addCell(accessibility + "%", cellAlg.MID, accessibility, null);
-            table.addCell(marketShare + "%", cellAlg.MID, marketShare, null);
-            table.addCell(NumFormat.formatCredit(Math.abs(incomeValue)), cellAlg.MID, Math.abs(incomeValue), null);
+            final RowData rowData = new RowData()
+                .cell(iconPanel, CellAlg.LEFTPAD, null, null)
+                .cell(market.getName(), CellAlg.LEFTPAD, null, textColor)
+                .cell(market.getSize(), CellAlg.MID, null, textColor)
+                .cell(factionName, CellAlg.MID, null, textColor)
+                .cell(NumFormat.engNotate(quantity), CellAlg.MID, quantity, null)
+                .cell(infoBar, CellAlg.MID, null, null)
+                .cell(accessibility + "%", CellAlg.MID, accessibility, null)
+                .cell(marketShare + "%", CellAlg.MID, marketShare, null)
+                .cell(NumFormat.formatCredit(Math.abs(incomeValue)), CellAlg.MID, Math.abs(incomeValue), null)
+                .customData(market)
+                .onClicked((row, isLeftClick) -> {
+                    selectedMarket = (MarketAPI) row.getData().customData;
+                    updateSection1();
+                    updateSection2();
+                })
+                .styler(row -> {
+                    row.tooltip.width = 450f;
+                    row.tooltip.builder = createSection3RowsTooltip(market, market.getName(), textColor);
 
-            // Tooltip
-            table.getPendingRow().tooltip.width = 450f;
-            final TooltipBuilder tp = createSection3RowsTooltip(market, market.getName(), textColor);
+                    row.glow.color = mFaction.getDarkUIColor();
+                    if (mMarket == market) {
+                        row.outline.type = OutlineType.TEX_THIN;
+                        row.outline.color = base;
+                    }
+                });
 
-            if (m_market == market) {
-                table.getPendingRow().outline.type = OutlineType.TEX_THIN;
-                table.getPendingRow().outline.color = base;
-            }
-
-            final ClickHandler<TableRow> rowSelectedRunnable = (row, isLeftClick) -> {
-                selectedMarket = (MarketAPI) row.customData;
-                updateSection1();
-                updateSection2();
-            };
-
-            table.pushRow(
-                market, tp, rowSelectedRunnable, null,
-                null, m_faction.getDarkUIColor()
-            );
-
-            if (m_market == market) table.selectLastRow();
+            table.addRow(rowData);
+            if (mMarket == market) table.selectRow(rowData);
         }
 
-        section.add(table).inTL(pad, 0f);
+        section.add(table).inTL(0f, 0f);
 
         table.sortRows(6);
     }
 
     private void createSection4(UIContainerAPI section) {
-        if (m_market == null) return;
+        if (mMarket == null) return;
 
         final LtvCommodityPanel section4ComPanel = new LtvCommodityPanel(
             (int) section.getWidth(), (int) section.getHeight(),
-            m_market.getName() + str("uiTitleCommoditiesSuffix"),
-            true, m_market
+            mMarket.getName() + str("uiTitleCommoditiesSuffix"),
+            mMarket
         );
-        section4ComPanel.selectRow(m_com.getId());
-
-        section4ComPanel.selectionListener = (source, isLeftClick) -> {
+        section4ComPanel.mSelectionListener = (source, isLeftClick) -> {
             if (!isLeftClick) return;
 
-            m_com = source.cell.spec;
+            mCom = source.mCell.mSpec;
 
             section4ComPanel.selectRow(source);
 
@@ -652,6 +648,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
             } 
         };
         section4ComPanel.buildUI();
+        section4ComPanel.selectRow(mCom.getId());
 
         section.add(section4ComPanel);
     }
@@ -660,13 +657,13 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
         return (tp, exp) -> {
             final FactionAPI faction = market.getFaction();
             final CommodityCell cell = EconomyEngine.instance().getComCell(
-                m_com.getId(), market.getId()
+                mCom.getId(), market.getId()
             );
     
             final Color darkColor = faction.getDarkUIColor();
             
             tp.setTitleSmallOrbitron();
-            tp.addTitle(marketName + " - " + m_com.getName(), baseColor);
+            tp.addTitle(marketName + " - " + mCom.getName(), baseColor);
     
             String locString = strf("uiLocationPrefix", market.getContainingLocation().getNameWithLowercaseType());
             if (market.getContainingLocation().isHyperspace()) {
@@ -682,7 +679,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
                 }
             );
     
-            tp.addSectionHeading(strf("uiProductionConsumptionSuffix", m_com.getName()),
+            tp.addSectionHeading(strf("uiProductionConsumptionSuffix", mCom.getName()),
                 baseColor, darkColor, Alignment.MID, opad
             );
                 
@@ -690,11 +687,11 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
     
             TooltipUtils.createComConsumptionBreakdown(tp, cell);
     
-            final float econUnit = m_com.getEconUnit();
-            final int sellPrice = (int) (cell.computeVanillaPrice((int)econUnit, 0d, true, true) / econUnit);
-            final int buyPrice = (int) (cell.computeVanillaPrice((int)econUnit, 0d, false, true) / econUnit);
+            final float econUnit = mCom.getEconUnit();
+            final int sellPrice = (int) (cell.computeVanillaPrice((int)econUnit, 0d, true, true, true) / econUnit);
+            final int buyPrice = (int) (cell.computeVanillaPrice((int)econUnit, 0d, false, true, true) / econUnit);
     
-            if (!m_com.isMeta()) {
+            if (!mCom.isMeta()) {
                 if (cell.getStoredExcess() > 0f) {
                     tp.addPara(str("uiExcessStockSuffix"), opad, positive, 
                     highlight, NumFormat.engNotate(cell.getStoredExcess()));

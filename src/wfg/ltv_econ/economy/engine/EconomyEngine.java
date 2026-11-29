@@ -14,10 +14,8 @@ import com.fs.starfarer.api.EveryFrameScript;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignClockAPI;
 import com.fs.starfarer.api.campaign.CargoAPI;
-import com.fs.starfarer.api.campaign.CoreUITabId;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
 import com.fs.starfarer.api.campaign.PlanetAPI;
-import com.fs.starfarer.api.campaign.PlayerMarketTransaction;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.econ.CommoditySpecAPI;
 import com.fs.starfarer.api.campaign.econ.Industry;
@@ -31,13 +29,15 @@ import wfg.ltv_econ.config.EconConfig;
 import wfg.ltv_econ.config.PlanConfig.WorkerAllocationPlan;
 import wfg.ltv_econ.constant.EconomyConstants;
 import wfg.ltv_econ.constant.SubmarketsID;
-import wfg.ltv_econ.economy.MarketPopulationData;
 import wfg.ltv_econ.economy.commodity.CommodityCell;
 import wfg.ltv_econ.economy.commodity.CommodityDomain;
 import wfg.ltv_econ.economy.commodity.TradeCom;
 import wfg.ltv_econ.economy.fleet.FactionShipInventory;
 import wfg.ltv_econ.economy.fleet.TradeMission;
 import wfg.ltv_econ.economy.fleet.TradeMission.MissionStatus;
+import wfg.ltv_econ.economy.market.ConcurrentMarketData;
+import wfg.ltv_econ.economy.market.MarketPopulationData;
+import wfg.ltv_econ.economy.planning.IndustryBalancer;
 import wfg.ltv_econ.economy.raids.CommodityCellGroundRaidObjective;
 import wfg.ltv_econ.economy.raids.LtvShipWeaponsGroundRaidObjective;
 import wfg.ltv_econ.economy.registry.MarketFinanceRegistry;
@@ -72,34 +72,36 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI.TooltipCreator;
 import com.fs.starfarer.campaign.econ.Economy;
 import com.fs.starfarer.api.campaign.listeners.ColonyDecivListener;
-import com.fs.starfarer.api.campaign.listeners.ColonyInteractionListener;
 import com.fs.starfarer.api.campaign.listeners.ColonyPlayerHostileActListener;
-import com.fs.starfarer.api.campaign.listeners.CoreUITabListener;
 import com.fs.starfarer.api.campaign.listeners.EconomyTickListener;
 import com.fs.starfarer.api.campaign.listeners.GroundRaidObjectivesListener;
+import com.fs.starfarer.api.campaign.listeners.IndustryApplyListener;
 
 public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColonizationListener, ColonyDecivListener,
-    GroundRaidObjectivesListener, CoreUITabListener, EconomyTickListener, ColonyInteractionListener, ColonyPlayerHostileActListener
+    GroundRaidObjectivesListener, EconomyTickListener, ColonyPlayerHostileActListener,
+    IndustryApplyListener
 {
-    public transient EconomyInfo info;
-    public transient EconomyLogger logger;
-    transient EconomyLoop loop;
-    private transient ExecutorService mainLoopExecutor;
-    private volatile boolean mainLoopExecutorRunning = false;
+    public transient EconomyInfo mInfo;
+    public transient EconomyLogger mLogger;
+    transient EconomyLoop mLoop;
+    private transient ExecutorService mMainLoopExecutor;
+    private volatile boolean mMainLoopExecutorRunning = false;
     
-    final Set<String> registeredMarkets = new HashSet<>();
-    final ArrayMap<String, CommodityDomain> comDomains = new ArrayMap<>(EconomyConstants.econCommodityIDs.size());
-    final ArrayMap<String, MarketPopulationData> marketPopData = new ArrayMap<>();
-    final ArrayMap<String, Long> marketCredits = new ArrayMap<>(EconomyInfo.getMarketsCount());
-    final ArrayMap<String, FactionShipInventory> factionShipInventories = new ArrayMap<>(EconomyConstants.visibleFactionIDs.size());
-    final ArrayList<TradeMission> activeMissions = new ArrayList<>(2048);
-    transient ArrayList<TradeMission> pastMissions = new ArrayList<>(1024);
+    final Set<String> mRegisteredMarkets = new HashSet<>();
+    final ArrayMap<String, CommodityDomain> mComDomains = new ArrayMap<>(EconomyConstants.econCommodityIDs.size());
+    final ArrayMap<String, MarketPopulationData> mMarketPopData = new ArrayMap<>();
+    final ArrayMap<String, Long> mMarketCredits = new ArrayMap<>(EconomyInfo.getMarketsCount());
+    final ArrayMap<String, ConcurrentMarketData> mMarketData = new ArrayMap<>(EconomyInfo.getMarketsCount());
+    final ArrayMap<String, FactionShipInventory> mFactionShipInventories = new ArrayMap<>(EconomyConstants.visibleFactionIDs.size());
+    final ArrayList<TradeMission> mActiveMissions = new ArrayList<>(2048);
+    transient ArrayList<TradeMission> mPastMissions = new ArrayList<>(1024);
 
-    protected int dayKeyTracker = -1;
-    protected int cyclesSinceWorkerAssign = EconConfig.WORKER_ASSIGN_INTERVAL;
-    protected int cyclesSinceTrade = EconConfig.TRADE_INTERVAL;
-    protected int lastTradeCycle = EconConfig.TRADE_INTERVAL;
-    protected boolean midDayApplied = false;
+    protected int mDayKeyTracker = -1;
+    protected int mCyclesSinceWorkerAssign = EconConfig.WORKER_ASSIGN_INTERVAL;
+    protected int mCyclesSinceTrade = EconConfig.TRADE_INTERVAL;
+    protected int mLastTradeCycle = EconConfig.TRADE_INTERVAL;
+
+    public boolean mBalancerCheckPending = false;
 
     public static EconomyEngine instance() {
         return LtvEconSaveData.instance().economyEngine;
@@ -107,7 +109,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
 
     public EconomyEngine() {
         for (String comID : EconomyConstants.econCommodityIDs) {
-            comDomains.put(comID, new CommodityDomain(comID));
+            mComDomains.put(comID, new CommodityDomain(comID));
         }
 
         for (MarketAPI market : EconomyInfo.getMarketsCopy()) registerMarket(market);
@@ -116,17 +118,17 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
     }
 
     public final Object readResolve() {
-        mainLoopExecutor = Executors.newSingleThreadExecutor(r -> {
+        mMainLoopExecutor = Executors.newSingleThreadExecutor(r -> {
             final Thread t = new Thread(r, "Thread-mainLoop");
             t.setDaemon(true);
             return t;
         });
 
-        info = new EconomyInfo(this);
-        logger = new EconomyLogger(this);
-        loop = new EconomyLoop(this);
+        mInfo = new EconomyInfo(this);
+        mLogger = new EconomyLogger(this);
+        mLoop = new EconomyLoop(this);
 
-        pastMissions = new ArrayList<>(1024);
+        mPastMissions = new ArrayList<>(1024);
 
         recomputePendingDeliveries();
 
@@ -136,24 +138,21 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
     public boolean isDone() { return false;}
     public boolean runWhilePaused() { return false;}
     public final void advance(float delta) {
-        final CampaignClockAPI clock = Global.getSector().getClock();
-        final int hour = clock.getHour();
-        final int dayKey = (clock.getCycle() << 10) + (clock.getMonth() << 5) + clock.getDay();
-
-        // TODO replace with population industry apply listener after new update.
-        if (hour >= 6 && !midDayApplied) {
-            applyPopulationStabilityMods();
-            midDayApplied = true;
+        if (mBalancerCheckPending && delta > 0f && settings.getScreenPanel() != null) {
+            mBalancerCheckPending = false;
+            IndustryBalancer.showIfSlackDetected();
         }
 
-        if (dayKeyTracker == -1) { dayKeyTracker = dayKey; return;}
-        if (dayKeyTracker == dayKey) return;
+        final CampaignClockAPI clock = Global.getSector().getClock();
+        final int dayKey = (clock.getCycle() << 10) + (clock.getMonth() << 5) + clock.getDay();
 
-        dayKeyTracker = dayKey;
-        midDayApplied = false;
+        if (mDayKeyTracker == -1) { mDayKeyTracker = dayKey; return; }
+        if (mDayKeyTracker == dayKey) return;
+
+        mDayKeyTracker = dayKey;
 
         if (EconConfig.MULTI_THREADING) {
-            mainLoopExecutor.execute(this::realAdvance);
+            mMainLoopExecutor.execute(this::realAdvance);
         } else {
             realAdvance();
         }
@@ -161,27 +160,27 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
 
     public final void realAdvance() {
         try {
-            mainLoopExecutorRunning = true;
-            loop.mainLoop(false, false);
+            mMainLoopExecutorRunning = true;
+            mLoop.mainLoop(false, false);
         } finally {
-            mainLoopExecutorRunning = false;
+            mMainLoopExecutorRunning = false;
         }
     }
 
     public final void fakeAdvance() {
-        loop.mainLoop(true, false);
+        mLoop.mainLoop(true, false);
     }
 
     public final void fakeAdvanceWithAssignWorkers() {
-        loop.mainLoop(true, true);
+        mLoop.mainLoop(true, true);
     }
 
-    public final boolean isMainLoopExecutorRunning() {
-        return mainLoopExecutorRunning;
+    public final boolean ismMainLoopExecutorRunning() {
+        return mMainLoopExecutorRunning;
     }
 
     public final void assignPlayerWorkers(WorkerAllocationPlan plan) {
-        loop.assignPlayerWorkers(plan);
+        mLoop.assignPlayerWorkers(plan);
     }
 
     public final synchronized void registerMarket(MarketAPI market) {
@@ -191,16 +190,17 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
         WorkerRegistry.instance().register(market);
         WorkerPoolRegistry.instance().register(marketID);
         MarketFinanceRegistry.instance().register(marketID);
-        if (!registeredMarkets.add(marketID)) return;
+        if (!mRegisteredMarkets.add(marketID)) return;
 
         addCredits(marketID, EconConfig.STARTING_CREDITS_FOR_MARKET);
         if (market.isPlayerOwned()) {
-            marketPopData.put(marketID, new MarketPopulationData(marketID));
+            mMarketPopData.put(marketID, new MarketPopulationData(marketID));
             market.addSubmarket(SubmarketsID.STOCKPILES);
             market.removeSubmarket(Submarkets.LOCAL_RESOURCES);
         }
+        mMarketData.put(marketID, new ConcurrentMarketData());
 
-        comDomains.values().forEach(c -> c.addMarket(marketID));
+        mComDomains.values().forEach(c -> c.addMarket(marketID));
     }
 
     public final void removeMarket(MarketAPI market) {
@@ -208,68 +208,73 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
     }
 
     public final synchronized void removeMarket(String marketID) {
-        if (!registeredMarkets.remove(marketID)) return;
+        if (!mRegisteredMarkets.remove(marketID)) return;
 
-        for (CommodityDomain dom : comDomains.values()) {
+        for (CommodityDomain dom : mComDomains.values()) {
             dom.removeMarket(marketID);
         }
 
-        marketPopData.remove(marketID);
-        marketCredits.remove(marketID);
+        mMarketData.remove(marketID);
+        mMarketPopData.remove(marketID);
+        mMarketCredits.remove(marketID);
         MarketFinanceRegistry.instance().remove(marketID);
         WorkerPoolRegistry.instance().remove(marketID);
         WorkerRegistry.instance().remove(marketID);
-        for (TradeMission m : activeMissions) {
+        for (TradeMission m : mActiveMissions) {
 
             if (m.src == null || m.dest == null || m.src.getId().equals(marketID) || m.dest.getId().equals(marketID)) {
                 m.status = MissionStatus.CANCELLED;
             }
         }
-        pastMissions.removeIf(m -> m.src == null || m.dest == null || m.src.getId().equals(marketID) || m.dest.getId().equals(marketID));
+        mPastMissions.removeIf(m -> m.src == null || m.dest == null || m.src.getId().equals(marketID) || m.dest.getId().equals(marketID));
     }
 
     public final void refreshMarkets() {
-        loop.refreshMarkets();
+        mLoop.refreshMarkets();
     }
 
     public final void refreshMarketsHard() {
-        loop.refreshMarketsHard();
+        mLoop.refreshMarketsHard();
     }
 
     public Set<String> getRegisteredMarkets() {
-        return Collections.unmodifiableSet(registeredMarkets);
+        return Collections.unmodifiableSet(mRegisteredMarkets);
     }
 
     public Map<String, MarketPopulationData> getMarketPopulationData() {
-        return Collections.unmodifiableMap(marketPopData);
+        return Collections.unmodifiableMap(mMarketPopData);
     }
 
     public final boolean isPlayerMarket(String marketID) {
-        return marketPopData.containsKey(marketID);
+        return mMarketPopData.containsKey(marketID);
     }
 
     public final MarketPopulationData getMarketPopulationData(String marketID) {
-        return marketPopData.get(marketID);
+        return mMarketPopData.get(marketID);
     }
 
     public final MarketPopulationData addMarketPopulationData(String marketID) {
-        return marketPopData.computeIfAbsent(marketID, m -> new MarketPopulationData(marketID));
+        return mMarketPopData.computeIfAbsent(marketID, m -> new MarketPopulationData(marketID));
+    }
+
+    public final ConcurrentMarketData getMarketData(String marketID) {
+        return mMarketData.get(marketID);
     }
 
     public final List<CommodityDomain> getComDomains() {
-        return new ArrayList<>(comDomains.values());
+        return new ArrayList<>(mComDomains.values());
     }
 
     public final CommodityDomain getComDomain(String comID) {
-        return comDomains.get(comID);
+        return mComDomains.get(comID);
     }
 
     public final boolean hasCommodity(String comID) {
-        return comDomains.containsKey(comID);
+        return mComDomains.containsKey(comID);
     }
 
     public final CommodityCell getComCell(String comID, String marketID) {
-        final CommodityDomain dom = comDomains.get(comID);
+        final CommodityDomain dom = mComDomains.get(comID);
 
         if (dom == null) {
             throw new IllegalArgumentException("Referencing a non-econ or missing commodity: " + comID);
@@ -283,7 +288,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
         if (cell != null) return cell;
 
         registerMarket(market);
-        return comDomains.get(comID).getCell(market.getId());
+        return mComDomains.get(comID).getCell(market.getId());
     }
 
     public final void addCredits(String marketID, double amount) {
@@ -291,13 +296,13 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
     }
 
     public final void addCredits(String marketID, long amount) {
-        final long current = marketCredits.getOrDefault(marketID, 0l);
+        final long current = mMarketCredits.getOrDefault(marketID, 0l);
         final long newValue = Arithmetic.clamp(current + amount, Long.MIN_VALUE, Long.MAX_VALUE);
-        marketCredits.put(marketID, newValue);
+        mMarketCredits.put(marketID, newValue);
     }
 
     public final long getCredits(String marketID) {
-        return marketCredits.getOrDefault(marketID, 0l);
+        return mMarketCredits.getOrDefault(marketID, 0l);
     }
 
     public final long getCredits(MarketAPI market) {
@@ -305,88 +310,95 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
     }
 
     public final FactionShipInventory getFactionShipInventory(String factionID) {
-        return factionShipInventories.computeIfAbsent(factionID, k -> new FactionShipInventory(factionID));
+        return mFactionShipInventories.computeIfAbsent(factionID, k -> new FactionShipInventory(factionID));
     }
 
     public final List<TradeMission> getActiveMissions() {
-        return Collections.unmodifiableList(activeMissions);
+        return Collections.unmodifiableList(mActiveMissions);
     }
 
     public final List<TradeMission> getPastMissions() {
-        return Collections.unmodifiableList(pastMissions);
+        return Collections.unmodifiableList(mPastMissions);
     }
 
     public final int getCyclesSinceTrade() {
-        return cyclesSinceTrade;
+        return mCyclesSinceTrade;
     }
 
     public final int getMainLoopCycle() {
-        return loop.cycleCounter;
+        return mLoop.cycleCounter;
     }
 
     private final void recomputePendingDeliveries() {
-        for (TradeMission mission : activeMissions) {
+        for (TradeMission mission : mActiveMissions) {
             if (mission.status == MissionStatus.LOST || mission.status == MissionStatus.CANCELLED) continue;
 
             for (TradeCom cargo : mission.cargo) {
                 CommodityCell destCell = getComCell(cargo.comID, mission.destID);
                 if (destCell != null) {
                     if (mission.inFaction) {
-                        destCell.inFactionImports += cargo.amount;
+                        destCell.mInFactionImports += cargo.amount;
                     } else {
-                        destCell.globalImports += cargo.amount;
+                        destCell.mGlobalImports += cargo.amount;
                     }
                 }
 
                 CommodityCell srcCell = getComCell(cargo.comID, mission.srcID);
                 if (srcCell != null) {
                     if (mission.inFaction) {
-                        srcCell.inFactionExports += cargo.amount;
+                        srcCell.mInFactionExports += cargo.amount;
                     } else {
-                        srcCell.globalExports += cargo.amount;
+                        srcCell.mGlobalExports += cargo.amount;
                     }
                 }
             }
         }
     }
 
-    public final void applyPopulationStabilityMods(MarketAPI market) {
-        // TODO Call this using industry post apply hook after update
-        if (!registeredMarkets.contains(market.getId())) return;
+    public void reportIndustryAboutToBeApplied(Industry ind) {}
+    public void reportIndustryApplied(Industry ind) {
+        mLoop.discoverInputsOutputs(ind);
+        applyPopulationStabilityMods(ind); // must come after discoverInputsOutputs
+    }
+
+    public final void applyPopulationStabilityMods(Industry ind) {
+        final MarketAPI market = ind.getMarket();
         final String marketID = market.getId();
+        if (!mRegisteredMarkets.contains(marketID)) return;
+        if (!ind.getSpec().getTags().contains(Industries.POPULATION)) return;
+
         final String popID = "ind_" + Industries.POPULATION + "_";
         final CommodityCell domCell = getComCell(Commodities.DOMESTIC_GOODS, marketID);
         final CommodityCell luxCell = getComCell(Commodities.LUXURY_GOODS, marketID);
         final CommodityCell foodCell = getComCell(Commodities.FOOD, marketID);
         final CommodityCell orgCell = getComCell(Commodities.ORGANICS, marketID);
         
-        if (domCell.getStoredAvailabilityRatio() > 0.9) { // 90% or more
-            market.getStability().modifyFlat(popID + 0, 1, str("domesticDemandMetTxt"));
+        if (domCell.getStoredAvailabilityRatio() > 0.9f) { // 90% or more
+            market.getStability().modifyFlat(popID + 0, 1f, str("domesticDemandMetTxt"));
         } else market.getStability().unmodifyFlat(popID + 0);
 
         final int luxuryThreshold = 3;
-        if (luxCell.getStoredAvailabilityRatio() > 0.9 && market.getSize() > luxuryThreshold) {
-            market.getStability().modifyFlat(popID + 1, 1, str("luxuryDemandMetTxt"));
+        if (luxCell.getStoredAvailabilityRatio() > 0.9f && market.getSize() > luxuryThreshold) {
+            market.getStability().modifyFlat(popID + 1, 1f, str("luxuryDemandMetTxt"));
         } else market.getStability().unmodifyFlat(popID + 1);
 
         final boolean useOrganicsValues = foodCell.getStoredAvailabilityRatio() >
             orgCell.getStoredAvailabilityRatio() && !market.hasCondition(Conditions.HABITABLE);
         
-        final String com = useOrganicsValues ? Commodities.FOOD : Commodities.ORGANICS;
+        final String com = useOrganicsValues ? Commodities.ORGANICS : Commodities.FOOD;
         final float ratio = useOrganicsValues ? orgCell.getStoredAvailabilityRatio() :
            foodCell.getStoredAvailabilityRatio();
 
-        if (ratio < 0.9) { // less than 90%
-            final int stabilityPenalty = 
-                ratio < 0.1 ? -3 :
-                ratio < 0.4 ? -2 :
-                ratio < 0.7 ? -1 : 0;
+        if (ratio < 0.7f) {
+            final int stabilityPenalty = ratio < 0.1f ? -3 : ratio < 0.4f ? -2 : -1;
             market.getStability().modifyFlat(popID + 2, stabilityPenalty, BaseIndustry.getDeficitText(com));
-        } else market.getStability().unmodifyFlat(popID + 2);
+        } else {
+            market.getStability().unmodifyFlat(popID + 2);
+        }
     }
 
     public final void applyServiceSectorEffectsToMarket(MarketAPI market) {
-        loop.applyServiceSectorEffectsToMarket(market);
+        mLoop.applyServiceSectorEffectsToMarket(market);
     }
 
     // LISTENERS ------------------------------------------------------------------------------------
@@ -398,8 +410,8 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
         final MonthlyReport report = SharedData.getData().getCurrentReport();
 
         endMonth();
-        marketPopData.values().forEach(MarketPopulationData::endMonth);
-        factionShipInventories.values().forEach(FactionShipInventory::endMonth);
+        mMarketPopData.values().forEach(MarketPopulationData::endMonth);
+        mFactionShipInventories.values().forEach(FactionShipInventory::endMonth);
         financeReg.endMonth();
         
         final FDNode marketsNode = report.getNode(MonthlyReport.OUTPOSTS);
@@ -407,7 +419,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
         marketsNode.custom = MonthlyReport.OUTPOSTS;
         marketsNode.tooltipCreator = report.getMonthlyReportTooltip();
 
-        for (MarketPopulationData data : marketPopData.values()) {
+        for (MarketPopulationData data : mMarketPopData.values()) {
             final MarketAPI market = data.market;
             final long netIncome = financeReg.getLedger(market).getNetLastMonth();
             final float r = data.getEffectiveProfitRatio();
@@ -428,8 +440,8 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
             for (Industry ind : market.getIndustries()) {
                 final FDNode iNode = report.getNode(indNode, ind.getId());
                 iNode.name = ind.getCurrentName();
-                iNode.income += info.getIndustryIncome(ind).getModifiedInt() * r;
-                iNode.upkeep += info.getIndustryUpkeep(ind).getModifiedInt() * r;
+                iNode.income += mInfo.getIndustryIncome(ind).getModifiedInt() * r;
+                iNode.upkeep += mInfo.getIndustryUpkeep(ind).getModifiedInt() * r;
                 iNode.custom = ind;
                 iNode.mapEntity = market.getPrimaryEntity();
                 iNode.tooltipCreator = new TooltipCreator() {
@@ -473,8 +485,8 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
                 final FDNode eNode = report.getNode(exportNode, com.getId());
                 final String comID = com.getId();
                 eNode.name = com.getName();
-                eNode.income += info.getExportIncome(market, comID, true) * r;
-                eNode.upkeep += info.getImportExpense(market, comID, true) * r;
+                eNode.income += mInfo.getExportIncome(market, comID, true) * r;
+                eNode.upkeep += mInfo.getImportExpense(market, comID, true) * r;
                 eNode.mapEntity = market.getPrimaryEntity();
                 eNode.icon = com.getIconName();
             }
@@ -484,7 +496,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
             wageNode.name = str("wagesTitle");
             wageNode.mapEntity = market.getPrimaryEntity();
             wageNode.icon = settings.getSpriteName("income_report", "generic_expense");
-            wageNode.upkeep = info.getDailyWages(market) * MONTH * r;
+            wageNode.upkeep = mInfo.getDailyWages(market) * MONTH * r;
             wageNode.tooltipCreator = new TooltipCreator() {
                 public boolean isTooltipExpandable(Object params) {return false;}
 
@@ -524,22 +536,9 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
      */
     public void reportEconomyMonthEnd() {}
 
-    /** Only works when interacting with the market */
-    public void reportPlayerOpenedMarket(MarketAPI market) {
-        applyPopulationStabilityMods(market);
-    }
-
-    /** Only works when interacting with the market */
-    public void reportPlayerClosedMarket(MarketAPI market) {
-        applyPopulationStabilityMods(market);
-    }
-
     public void reportPlayerColonizedPlanet(PlanetAPI planet) {
         registerMarket(planet.getMarket());
     }
-
-    public void reportPlayerOpenedMarketAndCargoUpdated(MarketAPI market) {};
-    public void reportPlayerMarketTransaction(PlayerMarketTransaction trs) {};
 
     public void reportPlayerAbandonedColony(MarketAPI market) {
         removeMarket(market);
@@ -557,7 +556,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
         if (priority != 1 || type != RaidType.VALUABLE || market == null) return;
 		final List<CommodityCell> raidValuables = computeRaidValuables(market);
 
-        objectives.removeIf(o -> comDomains.containsKey(o.getId()));
+        objectives.removeIf(o -> mComDomains.containsKey(o.getId()));
 
         for (CommodityCell cell : raidValuables) {
             final CommodityCellGroundRaidObjective curr = new CommodityCellGroundRaidObjective(cell);
@@ -570,10 +569,6 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
     }
 	
 	public void reportRaidObjectivesAchieved(RaidResultData data, InteractionDialogAPI dialog, Map<String, MemoryAPI> memoryMap) {}
-    
-    public void reportAboutToOpenCoreTab(CoreUITabId tabID, Object param) {
-        if (tabID == CoreUITabId.CARGO) applyPopulationStabilityMods();
-    }
 
     public void reportRaidForValuablesFinishedBeforeCargoShown(InteractionDialogAPI dialog, MarketAPI market, TempData actionData, CargoAPI cargo) {}
 	public void reportRaidToDisruptFinished(InteractionDialogAPI dialog, MarketAPI market, TempData actionData, Industry industry) {}
@@ -596,7 +591,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
         reduction += (float) Math.random() * 0.2f - 0.1f;
         reduction = Arithmetic.clamp(reduction, 0.1f, 0.95f);
         
-        for (CommodityDomain dom : comDomains.values()) {
+        for (CommodityDomain dom : mComDomains.values()) {
             final CommodityCell cell = dom.getCell(marketID);
             if (cell == null) continue;
 
@@ -615,17 +610,11 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
             );
         }
     }
-
-    private final void applyPopulationStabilityMods() {
-        for (MarketAPI market : EconomyInfo.getMarketsCopy()) {
-            applyPopulationStabilityMods(market);
-        }
-    }
     
     private final List<CommodityCell> computeRaidValuables(MarketAPI market) {
 		final List<CommodityCell> result = new ArrayList<>();
-        for (CommodityDomain dom : comDomains.values()) {
-            if (dom.spec.isPersonnel() || dom.spec.isMeta()) continue;
+        for (CommodityDomain dom : mComDomains.values()) {
+            if (dom.mSpec.isPersonnel() || dom.mSpec.isMeta()) continue;
             final CommodityCell cell = dom.getCell(market.getId());
 
             if (cell != null && cell.getStored() > 1d) result.add(cell);
@@ -639,7 +628,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
 
         final List<MarketAPI> markets = new ArrayList<>(EconomyInfo.getMarketsCount());
         for (MarketAPI market : EconomyInfo.getMarketsCopy()) {
-            if (registeredMarkets.contains(market.getId())) {
+            if (mRegisteredMarkets.contains(market.getId())) {
                 markets.add(market);
             }
         }
@@ -649,12 +638,12 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
             final MarketLedger ledger = reg.getLedger(market.getId());
 
             for (Industry ind : market.getIndustries()) {
-                final int indIncome = info.getIndustryIncome(ind).getModifiedInt();
+                final int indIncome = mInfo.getIndustryIncome(ind).getModifiedInt();
                 if (indIncome != 0) {
                     ledger.add(INDUSTRY_INCOME_KEY + ind.getSpec().getId(), indIncome, strf("incomeReportIndustryIncomeTxt", ind.getCurrentName()));
                 }
 
-                final int indUpkeep = info.getIndustryUpkeep(ind).getModifiedInt();
+                final int indUpkeep = mInfo.getIndustryUpkeep(ind).getModifiedInt();
                 if (indUpkeep != 0) {
                     ledger.add(INDUSTRY_UPKEEP_KEY + ind.getSpec().getId(), -indUpkeep, strf("incomeReportIndustryUpkeepTxt", ind.getCurrentName()));
                 }

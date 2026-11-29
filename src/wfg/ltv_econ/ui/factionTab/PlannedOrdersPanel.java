@@ -11,7 +11,7 @@ import static wfg.native_ui.util.UIConstants.*;
 import java.util.List;
 
 import org.lwjgl.input.Keyboard;
-
+ 
 import com.fs.starfarer.api.impl.campaign.DebugFlags;
 import com.fs.starfarer.api.impl.campaign.ids.Commodities;
 import com.fs.starfarer.api.impl.campaign.ids.Strings;
@@ -130,6 +130,9 @@ public final class PlannedOrdersPanel extends UIContainer implements UIBuildable
         timePair.tooltip.positioner = (tp, exp) -> NativeUiUtils.anchorPanel(tp, timePair, AnchorType.RightTop, hpad);
         shipsPair.tooltip.positioner = (tp, exp) -> NativeUiUtils.anchorPanel(tp, shipsPair, AnchorType.RightTop, hpad);
 
+        grid = new PlannedOrderGrid((int) getWidth(), (int) (getHeight() - HEADER_HEIGHT));
+        add(grid).inTL(0, HEADER_HEIGHT);
+
         if (DebugFlags.COLONY_DEBUG) {
             final DockButton<FactionSelectionDialog> factionSelection = new DockButton<>(
                 120, 28, str("uiBtnTitlePickFaction"), null, () -> new FactionSelectionDialog(this)
@@ -137,27 +140,24 @@ public final class PlannedOrdersPanel extends UIContainer implements UIBuildable
             factionSelection.setCutStyle(CutStyle.ALL);
             add(factionSelection).inTR(hpad, hpad);
         }
-
-        grid = new PlannedOrderGrid((int) getWidth(), (int) (getHeight() - HEADER_HEIGHT));
-        add(grid).inTL(0, HEADER_HEIGHT);
     }
 
     public class PlannedOrderGrid extends GridTable<PlannedOrder, PlannedOrderWidget> {
 
         public PlannedOrderGrid(int width, int height) {
-            super(width, height, PlannedOrderWidget.WIDTH, PlannedOrderWidget.HEIGHT, opad*2);
-            uniformOuterGap = true;
-            justifyGrid = true;
-            isSelectionEnabled = true;
+            super(width, height, PlannedOrderWidget.WIDTH, PlannedOrderWidget.HEIGHT, opad*2, opad*2);
+            mJustifyGrid = true;
+            mIsSelectionEnabled = true;
+            mIsHighlightingEnabled = true;
             buildUI();
         }
 
         public final void clearSelection() {
-            for (PlannedOrderWidget w : widgets) {
+            for (PlannedOrderWidget w : mWidgets) {
                 w.selectionState = WidgetSelectionState.NONE;
                 w.buildUI();
             }
-            selectedWidget = null;
+            mSelectedWidget = null;
         }
 
         protected List<PlannedOrder> getDataList() {
@@ -172,7 +172,8 @@ public final class PlannedOrdersPanel extends UIContainer implements UIBuildable
             return new PlannedOrderWidget(item, index);
         }
 
-        protected void onWidgetClicked(PlannedOrderWidget source) {
+        protected void onWidgetClicked(PlannedOrderWidget source, boolean isLeft, boolean iskeyboard) {
+            if (!isLeft) return;
             switch (source.selectionState) {
             case NONE:
                 if (NativeUiUtils.isShiftDown()) {
@@ -182,8 +183,8 @@ public final class PlannedOrdersPanel extends UIContainer implements UIBuildable
                 }
                 source.selectionState = WidgetSelectionState.REMOVE;
                 source.buildUI();
-                selectedWidget = source;
-                for (PlannedOrderWidget widget : widgets) {
+                mSelectedWidget = source;
+                for (PlannedOrderWidget widget : mWidgets) {
                     if (widget == source) continue;
 
                     widget.selectionState = WidgetSelectionState.SWAP;
@@ -197,8 +198,8 @@ public final class PlannedOrdersPanel extends UIContainer implements UIBuildable
                 break;
 
             case SWAP:
-                StaticData.inv.swapPlannedOrders(source.index, selectedWidget.index);
-                NativeUiUtils.swapPositions(source, selectedWidget);
+                StaticData.inv.swapPlannedOrders(source.index, mSelectedWidget.index);
+                NativeUiUtils.swapPositions(source, mSelectedWidget);
 
                 clearSelection();
                 break;

@@ -20,9 +20,8 @@ import wfg.ltv_econ.util.UIUtils;
 import wfg.ltv_econ.util.wrappers.MarketWrapper;
 import wfg.native_ui.util.NativeUiUtils;
 import wfg.native_ui.util.NativeUiUtils.AnchorType;
+import wfg.utils.ui.CoreTabUIBuilder;
 import wfg.native_ui.ui.Attachments;
-import wfg.native_ui.ui.MethodFields;
-import wfg.native_ui.ui.functional.ClickHandler;
 import wfg.native_ui.ui.util.IdentityMarker;
 
 import com.fs.starfarer.campaign.econ.Market;
@@ -32,6 +31,7 @@ import com.fs.starfarer.campaign.ui.marketinfo.ShippingPanel;
 import rolflectionlib.util.RolfLectionUtil;
 
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.campaign.econ.SubmarketAPI;
 import com.fs.starfarer.api.campaign.listeners.DialogCreatorUI;
 import com.fs.starfarer.api.impl.campaign.DebugFlags;
 import com.fs.starfarer.api.ui.ButtonAPI;
@@ -70,7 +70,7 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
         market = (MarketAPI) RolfLectionUtil.getPrivateVariable(marketAPIField, tradePanel);
         if (!market.isInEconomy()) return;
 
-        final List<UIComponentAPI> outpostChildren = MethodFields.getChildrenNonCopy(tradePanel);
+        final List<UIComponentAPI> outpostChildren = tradePanel.getChildrenCopy2();
         final UIPanelAPI overviewPanel = (UIPanelAPI) outpostChildren.stream()
             .filter(c -> RolfLectionUtil.hasMethodOfName("showOverview", c))
             .findFirst().orElse(null);
@@ -82,7 +82,7 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
             .findFirst().orElse(null);
         if (marketStatsPanel == null) return;
 
-        final UIPanelAPI managementPanel = (UIPanelAPI) MethodFields.getChildrenNonCopy(overviewPanel).stream()
+        final UIPanelAPI managementPanel = (UIPanelAPI) overviewPanel.getChildrenCopy2().stream()
             .filter(c -> RolfLectionUtil.hasMethodOfName("recreateWithEconUpdate", c))
             .findFirst().orElse(null);
         if (managementPanel == null) return;
@@ -90,7 +90,7 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
         if (IdentityMarker.isPresent(managementPanel)) return;
         IdentityMarker.attach(managementPanel);
 
-        final List<UIComponentAPI> managementChildren = MethodFields.getChildrenNonCopy(managementPanel);
+        final List<UIComponentAPI> managementChildren = managementPanel.getChildrenCopy2();
 
         UIPanelAPI anchorChild = null;
 
@@ -119,6 +119,8 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
         replaceAccessLabelTooltip(marketStatsPanel);
     }
 
+    
+
     private static final void addManagementButtons(
         UIPanelAPI managementPanel, List<UIComponentAPI> managementChildren, UIPanelAPI colonyInfoPanel
     ) {
@@ -146,9 +148,9 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
 
         final int gap = (LtvCommodityPanel.STANDARD_WIDTH - buttonWidth * 3) / 2;
 
-        colonyInfoPanel.addComponent(eventsBtn);
-        colonyInfoPanel.addComponent(stockpilesBtn);
-        colonyInfoPanel.addComponent(popBtn);
+        eventsBtn.attachTo(colonyInfoPanel);
+        stockpilesBtn.attachTo(colonyInfoPanel);
+        popBtn.attachTo(colonyInfoPanel);
 
         NativeUiUtils.anchorPanel(popBtn, colonyInfoPanel, AnchorType.BottomRight, -100);
         NativeUiUtils.anchorPanel(stockpilesBtn, popBtn, AnchorType.LeftBottom, gap);
@@ -168,8 +170,7 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
         final UIPanelAPI incomePanel = (UIPanelAPI) RolfLectionUtil.getMethodAndInvokeDirectly(
             "getIncome", colonyInfoPanel);
         
-        final var buttons = (List<ButtonAPI>) MethodFields
-            .getChildrenNonCopy(incomePanel).stream()
+        final var buttons = (List<ButtonAPI>) incomePanel.getChildrenCopy2().stream()
             .filter(c -> c instanceof ButtonAPI).map(c -> (ButtonAPI) c).toList();
 
         final ButtonAPI creditBtn = buttons.get(0);
@@ -180,7 +181,7 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
 
         final PositionAPI posS = colonyCreditLabel.pos();
         final PositionAPI posA = hazardBtn.getPosition();
-        colonyInfoPanel.addComponent(colonyCreditLabel).inTL(
+        colonyCreditLabel.attachTo(colonyInfoPanel).inTL(
             (posA.getX() - posS.getX()) + (posA.getWidth() - posS.getWidth()) / 2f, 0
         );
     }
@@ -205,10 +206,10 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
             width, height, market, industryPanel
         );
 
-        managementPanel.addComponent(replacement);
+        replacement.attachTo(managementPanel);
         NativeUiUtils.anchorPanel(replacement, anchor, AnchorType.BottomLeft, 25);
 
-        if (LtvIndustryListPanel.indOptCtor == null) {
+        if (LtvIndustryListPanel.mIndOptCtor == null) {
             // Acquire the popup class from one of the widgets
             final List<?> widgets = (List<?>) RolfLectionUtil.getMethodAndInvokeDirectly(
                 "getWidgets", industryPanel);
@@ -222,13 +223,13 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
             );
 
             // Now the popup class is a child of:
-            final UIPanelAPI dialogParent = Attachments.getCampaignScreenPanel();
+            final UIPanelAPI dialogParent = settings.getScreenPanel();
 
-            final UIPanelAPI indOps = (UIPanelAPI) MethodFields.getChildrenNonCopy(dialogParent).stream()
+            final UIPanelAPI indOps = (UIPanelAPI) dialogParent.getChildrenCopy2().stream()
                 .filter(child -> child instanceof DialogCreatorUI && child instanceof UIPanelAPI)
                 .findFirst().orElse(null);
 
-            LtvIndustryListPanel.indOptCtor = RolfLectionUtil.getConstructor(indOps.getClass(),
+            LtvIndustryListPanel.mIndOptCtor = RolfLectionUtil.getConstructor(indOps.getClass(),
                 RolfLectionUtil.getConstructorParamTypesSingleConstructor(indOps.getClass())
             );
 
@@ -265,7 +266,7 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
             LtvCommodityPanel.STANDARD_WIDTH, height, market
         );
 
-        final ClickHandler<CommodityRowPanel> listener = (source, isLeftClick) -> {
+        replacement.mSelectionListener = (source, isLeftClick) -> {
             if (!isLeftClick) return;
 
             CommodityRowPanel panel = ((CommodityRowPanel) source);
@@ -274,19 +275,17 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
 
             if (UIUtils.canViewPrices()) {
                 final ComDetailDialog dialogPanel = new ComDetailDialog(
-                    market, market.getFaction().getFactionSpec(), panel.cell.spec
+                    market, market.getFaction().getFactionSpec(), panel.mCell.mSpec
                 );
                 dialogPanel.show(0.3f, 0.3f);
             }
         };
-
-        replacement.selectionListener = listener;
         replacement.buildUI();
 
         // Got the Y offset by looking at the getY() difference of replacement and
         // commodityPanel
         // Might automate the getY() difference later
-        managementPanel.addComponent(replacement);
+        replacement.attachTo(managementPanel);
         NativeUiUtils.anchorPanel(replacement, anchor, AnchorType.BottomRight, -43);
 
         managementPanel.removeComponent(commodityPanel);
@@ -310,12 +309,24 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
         final Market original = (Market) RolfLectionUtil.getPrivateVariable(marketField, handler);
         if (original instanceof MarketWrapper) return;
 
-        RolfLectionUtil.setPrivateVariable(marketField, handler, new MarketWrapper(original));
+        final MarketWrapper wrapper;
+        if (original instanceof MarketWrapper w) {
+            wrapper = w;
+        } else {
+            wrapper = new MarketWrapper(original);
+            RolfLectionUtil.setPrivateVariable(marketField, handler, wrapper);
+        }
+
+        for (SubmarketAPI sub : original.getSubmarketsCopy()) {
+            if (!(sub.getMarket() instanceof MarketWrapper)) {
+                SubmarketMarketRestorer.setMarketField(sub, wrapper);
+            }
+        }
     }
 
     private static final void replaceAccessLabelTooltip(UIPanelAPI statsPanel) {
-        final List<ButtonAPI> buttons = MethodFields
-            .getChildrenNonCopy(statsPanel).stream()
+        final List<ButtonAPI> buttons = statsPanel.getChildrenCopy2()
+            .stream()
             .filter(c -> c instanceof ButtonAPI)
             .map(child -> (ButtonAPI) child)
             .toList();
@@ -330,6 +341,6 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
         }
         if (accessBtn == null) return;
 
-        UIUtils.getTpForStaticAccess().addTooltipTo(TooltipUtils.createAccessTp(market), accessBtn, BELOW, false);
+        UIUtils.getStaticTp().addTooltipTo(TooltipUtils.createAccessTp(market), accessBtn, BELOW, false);
     }
 }

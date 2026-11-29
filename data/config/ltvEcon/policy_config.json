@@ -35,7 +35,7 @@
       "name": "Pharmaceutical Promotion",
       "class": "wfg.ltv_econ.intel.market.policies.PharmaceuticalPromotionPolicy",
       "posterPath": "graphics/policies/pharmaceutical_promotion.png",
-      "cost": 3000,
+      "cost": 15000,
       "durationDays": 30,
       "cooldownDays": 210,
       "description": "Legalizes and subsidizes production of local recreational substances for the populace. The program boosts public morale but takes a toll on health and subtly undermines social cohesion. Factions controlling markets where these substances are illegal may disapprove, while others welcome it."
@@ -56,9 +56,9 @@
       "class": "wfg.ltv_econ.intel.market.policies.BulwarkOrichalcumPolicy",
       "posterPath": "graphics/policies/bulwark_of_orichalcum.png",
       "cost": 250000,
-      "durationDays": 50,
-      "cooldownDays": 360,
-      "description": "A top-priority planetary defense initiative. Defensive emplacements, garrisons, and fortifications are reinforced to near-mythical standards, ensuring the colony can withstand prolonged assaults. The program requires massive logistical support and sustained maintenance."
+      "durationDays": 40,
+      "cooldownDays": 480,
+      "description": "A top-priority planetary defense initiative. Defensive emplacements, garrisons, and fortifications are reinforced to mythical standards, ensuring the colony can withstand prolonged assaults. The program requires massive logistical support and sustained maintenance."
     },
     {
       "id": "iron_fist_decree",

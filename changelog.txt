@@ -1,3 +1,30 @@
+Version 0.5.0-beta | NOT SAVE COMPATIBLE
+- Reset your LunaLib settings for this mod.
+- Switched to NativeUI (formerly WrapUI) for this update. Previous versions will not work.
+- Now compatible with the Demand Indicators mod.
+- New worker pool icon and mod icon by Sakura.
+- Replaced some AI slop assets with actual art.
+- Fixed UI button identification relying on label text, which broke with Chinese translations.
+- Reworked local import pricing: prices now account for goods already en route between colonies, and the broken price-curve construction has been fixed.
+- Reduced trade convoy load/unload times.
+- Colonies in debt now reduce their import targets and the price they will pay for imports.
+- Added a background "private sector" credit loop: credits paid to independent captains, patrols, and other services are gradually recycled back into colony vaults.
+- Overall credit supply now grows slowly with population.
+- Colonies now suspend imports and exports after repeated trade convoy losses. Trade resumes automatically after a configurable cooldown, or manually from the colony screen.
+- Industries under construction gradually pre-import a buffer of required inputs, based on predicted worker allocation.
+- Fixed bugs in the industry worker registry.
+- Major backend refactor of industry production computation for improved stability.
+- Fixed a concurrency bug by moving new input/output detection to a single thread.
+- Fixed the deficit prediction algorithm, which was nonfunctional (oops).
+- Added an industry balancer that adds or removes industries to reduce sector deficit.
+- Increased worker-to-population ratio, adding more workers sector-wide.
+- Reduced luxury goods demand scale for Population & Infrastructure.
+- Rebalanced some policies.
+- Industry config loader now warns modders when illegal configs are entered.
+- Added support for NativeUI list/grid widget highlighting.
+- Fixed a serialization bug causing deleted patrol fleets to persist in the save file.
+- Fixed a concurrency bug within trade fleet allocation.
+
 Version 0.4.10-beta | SAVE COMPATIBLE
 - Modified the Commodity Detail Dialog to display all producing and consuming markets instead of exporting and importing ones only.
 - Trade fleets can no longer spawn between hostile factions.

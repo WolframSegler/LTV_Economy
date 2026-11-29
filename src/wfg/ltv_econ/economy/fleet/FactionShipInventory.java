@@ -12,10 +12,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.econ.EconomyAPI;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Commodities;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
 
@@ -28,7 +30,7 @@ import wfg.ltv_econ.serializable.LtvEconSaveData;
 import wfg.native_ui.util.ArrayMap;
 
 public class FactionShipInventory implements Serializable {
-    private final ArrayMap<String, ShipTypeData> ships = new ArrayMap<>(4);
+    private final ArrayMap<String, InventoryShip> ships = new ArrayMap<>(4);
     final List<ShipProductionOrder> activeQueue = new ArrayList<>();
     final List<PlannedOrder> plannedOrders = new ArrayList<>();
 
@@ -60,33 +62,33 @@ public class FactionShipInventory implements Serializable {
         return this;
     }
 
-    public final ShipTypeData get(final String hullId) {
-        return ships.computeIfAbsent(hullId, k -> new ShipTypeData(hullId));
+    public synchronized final InventoryShip get(final String hullId) {
+        return ships.computeIfAbsent(hullId, k -> new InventoryShip(hullId));
     }
 
-    public final void addShip(final String hullId, int count) {
+    public synchronized final void addShip(final String hullId, int count) {
         get(hullId).addShip(count);
     }
 
-    public final void removeShip(String hullId, int count) {
+    public synchronized final void removeShip(String hullId, int count) {
         get(hullId).addShip(-count);
     }
 
-    public final void useShip(String hullId, int count) {
+    public synchronized final void useShip(String hullId, int count) {
         get(hullId).useShip(count);
     }
 
-    public final void freeShip(String hullId, int count) {
+    public synchronized final void freeShip(String hullId, int count) {
         get(hullId).freeShip(count);
     }
 
-    public final void registerShipLoss(String hullId, int count) {
+    public synchronized final void registerShipLoss(String hullId, int count) {
         get(hullId).registerShipLoss(count);
     }
 
     public final float getTotalCargoCapacity() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getOwned() * data.spec.getCargo();
         }
         return total;
@@ -94,7 +96,7 @@ public class FactionShipInventory implements Serializable {
 
     public final float getIdleCargoCapacity() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getIdle() * data.spec.getCargo();
         }
         return total;
@@ -102,7 +104,7 @@ public class FactionShipInventory implements Serializable {
 
     public final float getTotalFuelCapacity() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getOwned() * data.spec.getFuel();
         }
         return total;
@@ -110,7 +112,7 @@ public class FactionShipInventory implements Serializable {
 
     public final float getIdleFuelCapacity() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getIdle() * data.spec.getFuel();
         }
         return total;
@@ -118,7 +120,7 @@ public class FactionShipInventory implements Serializable {
 
     public final float getTotalCrewCapacity() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getOwned() * data.getCrewCapacityPerShip();
         }
         return total;
@@ -126,7 +128,7 @@ public class FactionShipInventory implements Serializable {
 
     public final float getIdleCrewCapacity() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getIdle() * data.getCrewCapacityPerShip();
         }
         return total;
@@ -134,7 +136,7 @@ public class FactionShipInventory implements Serializable {
 
     public final float getTotalCombatPower() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getOwned() * data.getCombatPower();
         }
         return total;
@@ -142,7 +144,7 @@ public class FactionShipInventory implements Serializable {
 
     public final float getIdleCombatPower() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getIdle() * data.getCombatPower();
         }
         return total;
@@ -150,15 +152,24 @@ public class FactionShipInventory implements Serializable {
 
     public final float getTotalFleetPoints() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getOwned() * data.spec.getFleetPoints();
+        }
+        return total;
+    }
+
+    public final float getIdleFleetPoints(final Predicate<ShipHullSpecAPI> filter) {
+        float total = 0f;
+        for (InventoryShip data : ships.values()) {
+            if (!filter.test(data.spec)) continue;
+            total += data.getIdle() * data.spec.getFleetPoints();
         }
         return total;
     }
 
     public final float getIdleFleetPoints() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getIdle() * data.spec.getFleetPoints();
         }
         return total;
@@ -166,7 +177,7 @@ public class FactionShipInventory implements Serializable {
 
     public final float getTotalDailyMaintenance() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getDailyMaintenanceCost();
         }
         return total;
@@ -174,7 +185,7 @@ public class FactionShipInventory implements Serializable {
 
     public final float getTotalMonthlyMaintenance() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getMonthlyMaintenanceCost();
         }
         return total;
@@ -182,7 +193,7 @@ public class FactionShipInventory implements Serializable {
 
     public final float getTotalMonthlyCrewWage() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getMonthlyCrewWages();
         }
         return total;
@@ -190,7 +201,7 @@ public class FactionShipInventory implements Serializable {
 
     public final float getTotalDailyCrewWage() {
         float total = 0f;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getMonthlyCrewWages();
         }
         return total / MONTH;
@@ -198,7 +209,7 @@ public class FactionShipInventory implements Serializable {
 
     public final int getTotalCrew() {
         int total = 0;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getTotalCrew();
         }
         return total;
@@ -206,7 +217,7 @@ public class FactionShipInventory implements Serializable {
 
     public final int getIdleCrew() {
         int total = 0;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getIdleCrew();
         }
         return total;
@@ -214,7 +225,7 @@ public class FactionShipInventory implements Serializable {
 
     public final int getOwnedShips() {
         int total = 0;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getOwned();
         }
         return total;
@@ -222,7 +233,7 @@ public class FactionShipInventory implements Serializable {
 
     public final int getIdleShips() {
         int total = 0;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getIdle();
         }
         return total;
@@ -230,13 +241,13 @@ public class FactionShipInventory implements Serializable {
 
     public final int getInUseShips() {
         int total = 0;
-        for (ShipTypeData data : ships.values()) {
+        for (InventoryShip data : ships.values()) {
             total += data.getInUse();
         }
         return total;
     }
 
-    public final Map<String, ShipTypeData> getShips() {
+    public final Map<String, InventoryShip> getShips() {
         return Collections.unmodifiableMap(ships);
     }
 
