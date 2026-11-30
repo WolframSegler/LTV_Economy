@@ -32,6 +32,12 @@ public final class FactionShipGrid extends GridTable<InventoryShip, InventoryShi
         buildUI();
     }
 
+    @Override
+    public void buildUI() {
+        super.buildUI();
+        if (mScrollContainer != null) mScrollContainer.setMaxShadowHeight(5f);
+    }
+
     protected final List<InventoryShip> getDataList() {
         final List<InventoryShip> list = new ArrayList<>(StaticData.inv.getShips().values());
         if (!DebugFlags.COLONY_DEBUG) {
