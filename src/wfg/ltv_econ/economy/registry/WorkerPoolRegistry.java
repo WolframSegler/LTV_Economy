@@ -84,15 +84,12 @@ public final class WorkerPoolRegistry {
         public WorkerPool(String marketID) {
             this.marketID = marketID;
 
-            readResolve();
-
             recalculate();
         }
 
-        private final Object readResolve() {
-            market = Global.getSector().getEconomy().getMarket(marketID);
-
-            return this;
+        private final MarketAPI getMarket() {
+            if (market == null) market = Global.getSector().getEconomy().getMarket(marketID);
+            return market;
         }
 
         public final synchronized void recalculate() {
@@ -109,10 +106,10 @@ public final class WorkerPoolRegistry {
         }
 
         public final synchronized long getWorkerPoolUncached() {
-            final int size = market.getSize();
+            final int size = getMarket().getSize();
             final double base = getWorkerRatio(size) * Math.pow(10d, size);
             if (EconConfig.GROWTH_EFFECT_WORKER_POOL) {
-                final float t = Misc.getMarketSizeProgress(market);
+                final float t = Misc.getMarketSizeProgress(getMarket());
                 final double dest = getWorkerRatio(size+1) * Math.pow(10d, size+1);
                 return (long) Arithmetic.lerp(base, dest, t);
             } else {

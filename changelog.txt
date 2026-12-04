@@ -1,5 +1,6 @@
 Version 0.5.1-beta | SAVE COMPATIBLE
 - Fixed commodity detail dialog importers button placement.
+- Fixed crash caused by Sentinel.
 
 Version 0.5.0-beta | NOT SAVE COMPATIBLE
 - Reset your LunaLib settings for this mod.
