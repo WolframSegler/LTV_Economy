@@ -17,21 +17,16 @@ import wfg.native_ui.ui.widget.Button.CutStyle;
 import wfg.native_ui.ui.functional.CallbackRunnable;
 
 public abstract class AbstractManagementPanel extends UIContainer implements UIBuildableAPI {
+    protected static final int NAV_BUTTON_W = 130;
+    protected static final int NAV_BUTTON_H = 18;
     protected static final int MAIN_PANEL_W = 1250;
     protected static final int MAIN_PANEL_H = screenH - 140;
-    protected static final int NAVBAR_W = 200;
-    protected static final int NAV_BUTTON_W = NAVBAR_W - hpad*2;
-    protected static final int NAV_BUTTON_H = 28;
-    protected static final int CONTENT_PANEL_W = MAIN_PANEL_W - NAVBAR_W - hpad;
-    protected static final int CONTENT_PANEL_H = MAIN_PANEL_H;
-    protected static final int OPTIONS_PANEL_W = NAVBAR_W;
-    protected static final int OPTIONS_PANEL_H = MAIN_PANEL_H - 220;
+    protected static final int OPTIONS_PANEL_W = 200;
+    protected static final int CONTENT_PANEL_W = MAIN_PANEL_W - OPTIONS_PANEL_W - hpad;
 
-    protected LabelAPI titleLabel;
-    protected LabelAPI subtitleLabel;
+    protected final List<Button> navButtons = new ArrayList<>();
     protected UIContainerAPI contentPanel;
     protected UIContainerAPI optionsPanel;
-    protected List<Button> navButtons = new ArrayList<>();
     protected Button firstButton;
 
     protected AbstractManagementPanel(int width, int height) {
@@ -42,40 +37,26 @@ public abstract class AbstractManagementPanel extends UIContainer implements UIB
         this(MAIN_PANEL_W, MAIN_PANEL_H);
     }
 
-    protected abstract String getTitle();
-    protected abstract String getSubtitle();
     protected abstract List<NavButtonDef> getNavButtonDefs();
 
     @Override
     public void buildUI() {
-        titleLabel = settings.createLabel(getTitle(), Fonts.INSIGNIA_LARGE);
-        final float titleH = titleLabel.computeTextHeight(titleLabel.getText());
-        final float titleY = opad;
-        add(titleLabel).inTL(pad, titleY);
-
-        subtitleLabel = settings.createLabel(getSubtitle(), Fonts.VICTOR_10);
-        final float subtitleH = subtitleLabel.computeTextHeight(titleLabel.getText());
-        final float subtitleY = titleY + titleH + pad * 2;
-        add(subtitleLabel).inTL(pad, subtitleY);
+        clearChildren();
 
         createNavButtons();
 
-        final UIContainerAPI navbar = new UIContainer(NAVBAR_W, 0f);
-        int currentY = hpad;
-        for (Button btn : navButtons) {
-            navbar.add(btn).inTL(hpad, currentY);
-            currentY += pad * 2 + NAV_BUTTON_H;
+        for (int i = 0; i < navButtons.size(); i++) {
+            if (i == 0) {
+                add(navButtons.get(i)).inTL(0f, 0f);
+            } else {
+                add(navButtons.get(i)).rightOfBottom(navButtons.get(i - 1), 1);
+            }
         }
-        currentY += hpad - pad * 2;
-        navbar.setSize(NAVBAR_W, currentY);
 
-        final float navbarY = subtitleY + subtitleH + pad * 2;
-        add(navbar).inTL(pad, navbarY);
-
-        contentPanel = new UIContainer(CONTENT_PANEL_W, CONTENT_PANEL_H);
-        optionsPanel = new UIContainer(OPTIONS_PANEL_W, OPTIONS_PANEL_H);
-        add(contentPanel).inTL(pad + NAVBAR_W + opad, titleY);
-        add(optionsPanel).inBL(pad, 0);
+        optionsPanel = new UIContainer(OPTIONS_PANEL_W, MAIN_PANEL_H);
+        contentPanel = new UIContainer(CONTENT_PANEL_W, MAIN_PANEL_H);
+        add(optionsPanel).inTL(0f, NAV_BUTTON_H + hpad);
+        add(contentPanel).rightOfTop(optionsPanel, opad);
 
         firstButton.click(false);
     }
@@ -84,6 +65,8 @@ public abstract class AbstractManagementPanel extends UIContainer implements UIB
         navButtons.clear();
         final List<NavButtonDef> defs = getNavButtonDefs();
         if (defs.isEmpty()) throw new IllegalStateException("Empty button definition list");
+        final String btnLblFont = Fonts.ORBITRON_12;
+        final LabelAPI computeLbl = settings.createLabel("", btnLblFont);
 
         for (NavButtonDef def : defs) {
             final CallbackRunnable<Button> runnable = (btn) -> {
@@ -91,11 +74,10 @@ public abstract class AbstractManagementPanel extends UIContainer implements UIB
                 def.contentSupplier.run();
             };
             final Button button = new Button(
-                NAV_BUTTON_W, NAV_BUTTON_H, def.label,
-                Fonts.ORBITRON_12, runnable
+                Math.max(NAV_BUTTON_W, computeLbl.computeTextWidth(def.label)) + opad, NAV_BUTTON_H, def.label, btnLblFont, runnable
             );
             button.setShortcutAndAppendToText(def.shortcut);
-            button.setCutStyle(CutStyle.TL_BR);
+            button.setCutStyle(CutStyle.TL_TR);
             button.bgAlpha = 1f;
             navButtons.add(button);
             if (firstButton == null) firstButton = button;
@@ -109,7 +91,7 @@ public abstract class AbstractManagementPanel extends UIContainer implements UIB
         optionsPanel.clearChildren();
     }
 
-    protected static class NavButtonDef {
+    protected static final class NavButtonDef {
         public final String label;
         public final Runnable contentSupplier;
         public final int shortcut;
