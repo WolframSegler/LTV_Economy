@@ -19,14 +19,7 @@ public final class EconomyOverviewPanel extends AbstractManagementPanel {
         buildUI();
     }
 
-    protected final String getTitle() {
-        return str("uiTitleEconOverview");
-    }
-
-    protected final String getSubtitle() {
-        return str("uiEconOverviewSubtitle");
-    }
-
+    @Override
     protected final List<NavButtonDef> getNavButtonDefs() {
         final List<NavButtonDef> defs = new ArrayList<>();
 
@@ -43,7 +36,7 @@ public final class EconomyOverviewPanel extends AbstractManagementPanel {
             }
         ));
 
-        defs.add(new NavButtonDef(str("uiTableBtnTitleTradeRoutes"), Keyboard.KEY_W,
+        defs.add(new NavButtonDef(str("uiBtnTitleTradeRoutes"), Keyboard.KEY_W,
             () -> {
                 final ComTradeFlowMap content = new ComTradeFlowMap(
                     CONTENT_PANEL_W, MAIN_PANEL_H

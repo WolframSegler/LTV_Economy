@@ -17,16 +17,9 @@ public final class FactionManagementPanel extends AbstractManagementPanel {
         buildUI();
     }
 
-    protected final String getTitle() {
-        return str("uiTitleFactionMenu");
-    }
-
-    protected final String getSubtitle() {
-        return str("uiFactionMenuSubtitle");
-    }
-
+    @Override
     protected final List<NavButtonDef> getNavButtonDefs() {
-        final List<NavButtonDef> defs = new ArrayList<>();
+        final ArrayList<NavButtonDef> defs = new ArrayList<>();
 
         defs.add(new NavButtonDef(str("uiTitleShipHangar"), Keyboard.KEY_Q, () -> {
             final ShipInventoryPanel content = new ShipInventoryPanel(
