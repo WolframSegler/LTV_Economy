@@ -246,7 +246,7 @@ public final class IncomeLabel extends DockClickable<IncomeBreakdownDialog> impl
                 tp.addPara(getDesc(COLONY_HAZARD_PAY_KEY) + ": %s", pad, negative, Misc.getDGSCredits(incentive));
             }
 
-            tp.addPara(str("REDISTRIBUTION_DISCLAIMER"), gray, opad);
+            tp.addPara(str("ledgerRedistributionDisclaimer"), gray, opad);
         };
     
         buildUI();

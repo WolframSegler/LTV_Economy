@@ -1,7 +1,7 @@
 {
     "worker_allocation_plans": [
         {
-            "description": "Prioritise meeting faction demand. Leftover workers assigned to cheapest production.",
+            "description": "workerPlanSelfSufficiencyDesc",
             "goals": [
                 {
                     "id": "faction_demand_coverage",
@@ -37,7 +37,7 @@
                     ]
                 }
             ],
-            "id": "Self-Sufficiency",
+            "id": "workerPlanSelfSufficiencyTitle",
             "objective_config": {
                 "goalType": "MINIMIZE",
                 "maxIter": 10000
@@ -58,7 +58,7 @@
             ]
         },
         {
-            "description": "Maximise exports of the most valuable commodities up to global demand.",
+            "description": "workerPlanMaxProfitDesc",
             "goals": [{
                 "id": "profit_export",
                 "params": [
@@ -84,7 +84,7 @@
                     }
                 ]
             }],
-            "id": "Max Profit",
+            "id": "workerPlanMaxProfitTitle",
             "objective_config": {
                 "goalType": "MINIMIZE",
                 "maxIter": 10000

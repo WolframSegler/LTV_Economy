@@ -323,7 +323,7 @@ public final class IncomeBreakdownDialog extends DockPanel {
             tp.addPara(desc + ": %s", opad, value < 0l ? negative : highlight, NumFormat.formatCreditAbs(value));
         }
 
-        tp.addPara(str("REDISTRIBUTION_DISCLAIMER"), gray, opad);
+        tp.addPara(str("ledgerRedistributionDisclaimer"), gray, opad);
         }
     }
 }

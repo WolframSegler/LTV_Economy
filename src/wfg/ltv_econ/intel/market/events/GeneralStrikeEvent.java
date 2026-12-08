@@ -102,7 +102,7 @@ public class GeneralStrikeEvent extends MarketEvent {
 
         @Override
         public final String getSmallDescriptionTitle() {
-            return str("marketEventGeneralStrikeTitle") + market.getName();
+            return spec.name + " - " + market.getName();
         }
         
         @Override
