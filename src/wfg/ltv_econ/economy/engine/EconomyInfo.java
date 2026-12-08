@@ -410,7 +410,7 @@ public class EconomyInfo {
     public final float getDailyWages(final MarketAPI market) {
         final String marketID = market.getId();
 
-        final WorkerPool cond = WorkerPoolRegistry.get(marketID);
+        final WorkerPool cond = WorkerPoolRegistry.get(market);
         final float wage = cond.getWorkerPool() * (1f - cond.getFreeWorkerRatio()) *
             (EconConfig.LPV_day / (engine.isPlayerMarket(marketID) ?
             engine.mMarketPopData.get(marketID).getRoSV() : EconConfig.RoSV)

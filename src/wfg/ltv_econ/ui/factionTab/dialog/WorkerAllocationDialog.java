@@ -8,6 +8,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.apache.commons.math4.legacy.optim.nonlinear.scalar.GoalType;
 import org.apache.log4j.Logger;
@@ -117,6 +118,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
             contentPanel.selectedPlan = new WorkerAllocationPlan();
             contentPanel.selectedPlan.isCustom = true;
             contentPanel.selectedPlan.id = Long.toString(Math.abs(Misc.genRandomSeed()));
+            contentPanel.selectedPlan.name = str("uiDefaultNewWorkerPlanName");
             contentPanel.buildUI();
         });
         add(createPlanBtn).inTL(0f, TITLE_H);
@@ -184,7 +186,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
 
             tooltip.width = 500f;
             tooltip.builder = (tp, expanded) -> {
-                tp.addTitle(plan.id, base);
+                tp.addTitle(plan.name, base);
 
                 tp.addPara(plan.description, pad);
 
@@ -206,7 +208,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
             final SpriteElement icon = new SpriteElement(iconS, iconS, plan.isCustom ? CUSTOM : PRESET, base, null);
             add(icon).inLMid(pad);
 
-            final LabelAPI title = settings.createLabel(plan.id, Fonts.ORBITRON_20AA);
+            final LabelAPI title = settings.createLabel(plan.name, Fonts.ORBITRON_20AA);
             title.setAlignment(Alignment.MID);
             add(title).inRMid(pad).setSize(w - iconS - pad, h);
         }
@@ -224,7 +226,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
     public class ContentPanel extends UIContainer implements UIBuildableAPI {
         private TextFieldAPI titleTextField = null;
         private TextFieldAPI descTextField = null;
-        private boolean invalidId = false;
+        private boolean invalidName = false;
 
         private UIContainer content;
         private UIComponentAPI prev;
@@ -259,19 +261,19 @@ public final class WorkerAllocationDialog extends DialogPanel {
                 addTitle(str("uiTpTitleWorkerAllocationPlanName"), base);
 
                 if (editable) {
-                    titleTextField = settings.createTextField(selectedPlan.id, Fonts.INSIGNIA_LARGE);
+                    titleTextField = settings.createTextField(selectedPlan.name, Fonts.INSIGNIA_LARGE);
                     titleTextField.getPosition().setSize(300, titleH);
                     titleTextField.setLimitByStringWidth(true);
                     content.add(titleTextField).belowLeft(prev, pad);
                     prev = titleTextField;
                     yCoord += titleTextField.getPosition().getHeight() + pad;
 
-                    if (invalidId) {
+                    if (invalidName) {
                         addPara(str("uiTpTxtDuplicateWorkerAllocationPlanName"), gray, pad);
                     }
                 } else {
                     titleTextField = null;
-                    addPara(selectedPlan.id, pad);
+                    addPara(selectedPlan.name, pad);
                 }
 
                 addPara(str("uiTpTitleWorkerAllocationPlanDesc"), base, pad);
@@ -448,19 +450,19 @@ public final class WorkerAllocationDialog extends DialogPanel {
 
             selectedPlan.description = descTextField.getText();
 
-            final boolean wasInvalid = invalidId;
-            invalidId = false;
+            final boolean wasInvalid = invalidName;
+            invalidName = false;
             final String titleText = titleTextField.getText();
             for (WorkerAllocationPlan plan : PlanConfig.getPlansCopy()) {
-                if (!plan.equals(selectedPlan) && plan.id.equals(titleText)) {
-                    invalidId = true;
+                if (!plan.equals(selectedPlan) && plan.name.equals(titleText)) {
+                    invalidName = true;
                     break;
                 }
             }
-            if (!selectedPlan.id.equals(titleText)) {
-                if (invalidId && !wasInvalid) buildUI();
-                if (!invalidId && wasInvalid) buildUI();
-                else selectedPlan.id = titleText;
+            if (!selectedPlan.name.equals(titleText)) {
+                if (invalidName && !wasInvalid) buildUI();
+                if (!invalidName && wasInvalid) buildUI();
+                else selectedPlan.name = titleText;
             }
         }
     
@@ -557,7 +559,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
         }
     }
 
-    public static class GoalPanel extends UIContainer {
+    public static class GoalPanel extends UIContainer implements HasOutline {
         public GoalPanel(ContentPanel content, CustomGoal goal) {
             super(GOAL_PANEL_W, GOAL_PANEL_H);
 
@@ -604,12 +606,21 @@ public final class WorkerAllocationDialog extends DialogPanel {
 
                 case MULTI_SELECT:
                     final MultiSelectParameter multiParam = (MultiSelectParameter) param;
-                    final MultiSelect multiPanel = new MultiSelect(GOAL_PANEL_W - opad*2, GOAL_PANEL_H - 25, multiParam.getAllOptions(), LayoutMode.VERTICAL);
-                    for (String val : multiParam.getValue()) {
-                        multiPanel.selectFirst(val);
+                    final List<String> multiIds = multiParam.getOptionIds();
+                    final List<String> multiLabels = new ArrayList<>(multiIds.size());
+                    for (String id : multiIds) multiLabels.add(multiParam.getLabelFor(id));
+
+                    final MultiSelect multiPanel = new MultiSelect(GOAL_PANEL_W - opad*2, GOAL_PANEL_H - 25, multiLabels, LayoutMode.VERTICAL);
+                    for (String id : multiParam.getValue()) {
+                        multiPanel.selectFirst(multiParam.getLabelFor(id));
                     }
                     multiPanel.onSelected = (button) -> {
-                        multiParam.setValue(new HashSet<>(multiPanel.getSelectedStrings()));
+                        final Set<String> selectedIds = new HashSet<>();
+                        for (String label : multiPanel.getSelectedStrings()) {
+                            final int idx = multiLabels.indexOf(label);
+                            if (idx >= 0) selectedIds.add(multiIds.get(idx));
+                        }
+                        multiParam.setValue(selectedIds);
                     };
                     multiPanel.buildUI();
                     add(multiPanel).inTL(hpad, yStart);
@@ -618,11 +629,12 @@ public final class WorkerAllocationDialog extends DialogPanel {
                 case RADIO:
                     final RadioParameter radioParam = (RadioParameter) param;
                     final RadioPanel radioPanel = new RadioPanel(GOAL_PANEL_W - opad*2, GOAL_PANEL_H - 25, LayoutMode.VERTICAL);
-                    for (String opt : radioParam.getAllOptions()) {
-                        radioPanel.addOption(opt, opt.equals(radioParam.getter.get()));
+                    final List<String> radioIds = radioParam.getOptionIds();
+                    for (String id : radioIds) {
+                        radioPanel.addOption(radioParam.getLabelFor(id), id.equals(radioParam.getValue()));
                     }
                     radioPanel.optionSelected = (index) -> {
-                        radioParam.setter.accept(radioParam.getAllOptions().get(index));
+                        radioParam.setter.accept(radioIds.get(index));
                     };
                     radioPanel.buildUI();
                     add(radioPanel).inTL(hpad, yStart);

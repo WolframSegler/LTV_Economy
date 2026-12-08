@@ -117,6 +117,7 @@ public class CommodityDomain implements Serializable {
         final List <CommodityCell> importers = new ArrayList<>(32);
 
         for (CommodityCell cell : mCells.values()) {
+            if (cell.mMarket.isPlanetConditionMarketOnly()) continue;
             if (!((Market) cell.mMarket).isAllowImport()) continue;
             if (!cell.mMarket.hasSpaceport()) continue;
             if (MarketTradeDisruptionData.shouldSuspendTrade(cell.mMarket)) continue;
@@ -130,6 +131,7 @@ public class CommodityDomain implements Serializable {
         final List <CommodityCell> exporters = new ArrayList<>(32);
 
         for (CommodityCell cell : mCells.values()) {
+            if (cell.mMarket.isPlanetConditionMarketOnly()) continue;
             if (!((Market) cell.mMarket).isAllowExport()) continue;
             if (!cell.mMarket.hasSpaceport()) continue;
             if (MarketTradeDisruptionData.shouldSuspendTrade(cell.mMarket)) continue;

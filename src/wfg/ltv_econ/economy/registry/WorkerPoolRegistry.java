@@ -27,27 +27,15 @@ public final class WorkerPoolRegistry {
     }
 
     public static final WorkerPool get(MarketAPI market) {
-        return get(market.getId());
-    }
-
-    public static final WorkerPool get(String marketID) {
-        return instance().getPool(marketID);
+        return instance().getPool(market);
     }
 
     public final WorkerPool getPool(MarketAPI market) {
-        return getPool(market.getId());
-    }
-
-    public final WorkerPool getPool(String marketID) {
-        return registry.computeIfAbsent(marketID, p -> new WorkerPool(marketID));
+        return registry.computeIfAbsent(market.getId(), p -> new WorkerPool(market));
     }
 
     public final void register(MarketAPI market) {
-        register(market.getId());
-    }
-
-    public final void register(String marketID) {
-        registry.putIfAbsent(marketID, new WorkerPool(marketID));
+        registry.putIfAbsent(market.getId(), new WorkerPool(market));
     }
 
     public final void remove(MarketAPI market) {
@@ -81,18 +69,16 @@ public final class WorkerPoolRegistry {
         private long workerPool = 0l;
         private float freeWorkerRatio = 1f;
 
-        public WorkerPool(String marketID) {
-            this.marketID = marketID;
-
-            readResolve();
+        public WorkerPool(MarketAPI market) {
+            this.marketID = market.getId();
+            this.market = market;
 
             recalculate();
         }
 
-        private final Object readResolve() {
-            market = Global.getSector().getEconomy().getMarket(marketID);
-
-            return this;
+        private final MarketAPI getMarket() {
+            if (market == null) market = Global.getSector().getEconomy().getMarket(marketID);
+            return market;
         }
 
         public final synchronized void recalculate() {
@@ -109,10 +95,10 @@ public final class WorkerPoolRegistry {
         }
 
         public final synchronized long getWorkerPoolUncached() {
-            final int size = market.getSize();
+            final int size = getMarket().getSize();
             final double base = getWorkerRatio(size) * Math.pow(10d, size);
             if (EconConfig.GROWTH_EFFECT_WORKER_POOL) {
-                final float t = Misc.getMarketSizeProgress(market);
+                final float t = Misc.getMarketSizeProgress(getMarket());
                 final double dest = getWorkerRatio(size+1) * Math.pow(10d, size+1);
                 return (long) Arithmetic.lerp(base, dest, t);
             } else {

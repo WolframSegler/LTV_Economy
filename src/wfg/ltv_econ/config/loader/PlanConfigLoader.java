@@ -16,6 +16,7 @@ import com.fs.starfarer.api.Global;
 
 import wfg.ltv_econ.config.PlanConfig;
 import wfg.ltv_econ.config.PlanConfig.WorkerAllocationPlan;
+import wfg.ltv_econ.constant.strings.LocalizedStrings;
 import wfg.ltv_econ.economy.planning.custom.CustomGoal;
 import wfg.ltv_econ.economy.planning.custom.PiecewiseSegments;
 import wfg.ltv_econ.economy.planning.custom.PiecewiseSegments.PiecewiseSegment;
@@ -54,8 +55,16 @@ public final class PlanConfigLoader {
                     throw new RuntimeException("Duplicate worker allocation plan ID: " + planId);
                 }
                 plan.id = planId;
-                plan.description = planJson.optString("description", "");
                 plan.isCustom = isCustom;
+                plan.description = planJson.optString("description", "");
+
+                if (isCustom) {
+                    plan.name = planJson.optString("name", "");
+                    plan.description = planJson.optString("description", "");
+                } else {
+                    plan.name = LocalizedStrings.str(planJson.getString("nameKey"));
+                    plan.description = LocalizedStrings.str(planJson.getString("descKey"));
+                }
 
                 final JSONArray segs = planJson.getJSONArray("segments");
                 for (int j = 0; j < segs.length(); j++) {
@@ -129,6 +138,7 @@ public final class PlanConfigLoader {
 
             final JSONObject planJson = new JSONObject();
             planJson.put("id", plan.id);
+            planJson.put("name", plan.name);
             planJson.put("description", plan.description);
 
             final List<JSONObject> segmentsJson = new ArrayList<>(4);
@@ -153,7 +163,6 @@ public final class PlanConfigLoader {
                 for (GoalParameter param : goal.getParameters()) {
                     final JSONObject paramJson = new JSONObject();
                     paramJson.put("id", param.id);
-                    paramJson.put("name", param.name);
                     paramJson.put("value", param.getValueAsString());
                     
                     parametersJson.add(paramJson);

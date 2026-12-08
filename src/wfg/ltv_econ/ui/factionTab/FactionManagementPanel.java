@@ -17,41 +17,34 @@ public final class FactionManagementPanel extends AbstractManagementPanel {
         buildUI();
     }
 
-    protected final String getTitle() {
-        return str("uiTitleFactionMenu");
-    }
-
-    protected final String getSubtitle() {
-        return str("uiFactionMenuSubtitle");
-    }
-
+    @Override
     protected final List<NavButtonDef> getNavButtonDefs() {
-        final List<NavButtonDef> defs = new ArrayList<>();
+        final ArrayList<NavButtonDef> defs = new ArrayList<>();
 
         defs.add(new NavButtonDef(str("uiTitleShipHangar"), Keyboard.KEY_Q, () -> {
             final ShipInventoryPanel content = new ShipInventoryPanel(
-                CONTENT_PANEL_W, CONTENT_PANEL_H
+                CONTENT_PANEL_W, MAIN_PANEL_H
             );
             contentPanel.addComponent(content).inBL(0f, 0f);
         }));
 
         defs.add(new NavButtonDef(str("uiTitleFactionShipPlannedOrders"), Keyboard.KEY_W, () -> {
             final PlannedOrdersPanel content = new PlannedOrdersPanel(
-                CONTENT_PANEL_W, CONTENT_PANEL_H
+                CONTENT_PANEL_W, MAIN_PANEL_H
             );
             contentPanel.addComponent(content).inBL(0f, 0f);
         }));
 
         defs.add(new NavButtonDef(str("uiTitleAssemblyLine"), Keyboard.KEY_A, () -> {
             final ActiveQueuePanel content = new ActiveQueuePanel(
-                CONTENT_PANEL_W, CONTENT_PANEL_H
+                CONTENT_PANEL_W, MAIN_PANEL_H
             );
             contentPanel.addComponent(content).inBL(0f, 0f);
         }));
 
         defs.add(new NavButtonDef(str("uiBtnTitleAdministration"), Keyboard.KEY_S, () -> {
             final FactionAdministrationPanel content = new FactionAdministrationPanel(
-                CONTENT_PANEL_W, CONTENT_PANEL_H
+                CONTENT_PANEL_W, MAIN_PANEL_H
             );
             contentPanel.addComponent(content).inBL(0f, 0f);
         }));

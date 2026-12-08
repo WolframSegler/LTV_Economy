@@ -278,7 +278,7 @@ public class EconomyLoop {
             final MarketAPI market = entry.getKey();
             final String marketID = market.getId();
             final float[] assignments = entry.getValue();
-            final long totalWorkers = WorkerPoolRegistry.get(marketID).getWorkerPool();
+            final long totalWorkers = WorkerPoolRegistry.get(market).getWorkerPool();
 
             for (int i = 0; i < industryOutputPairs.size(); i++) {
                 if (assignments[i] == 0f) continue;

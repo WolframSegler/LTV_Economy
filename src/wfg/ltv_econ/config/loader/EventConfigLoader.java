@@ -7,6 +7,7 @@ import org.json.JSONObject;
 
 import wfg.ltv_econ.config.EventConfig;
 import wfg.ltv_econ.config.EventConfig.EventSpec;
+import wfg.ltv_econ.constant.strings.LocalizedStrings;
 import wfg.ltv_econ.intel.market.events.MarketEvent;
 
 public final class EventConfigLoader {
@@ -31,6 +32,8 @@ public final class EventConfigLoader {
 
     @SuppressWarnings("unchecked")
     public static final void loadConfig() {
+        EventConfig.map.clear();
+
         try {
             final JSONArray root = getConfig().getJSONArray("events");
 
@@ -39,12 +42,12 @@ public final class EventConfigLoader {
                 final EventSpec spec = new EventSpec();
 
                 spec.id = obj.getString("id");
-                spec.name = obj.getString("name");
+                spec.name = LocalizedStrings.str(obj.getString("name"));
                 spec.marketEventClass = (Class<? extends MarketEvent>)
                     settings.getScriptClassLoader().loadClass(obj.getString("class")
                 );
                 spec.iconPath = obj.getString("iconPath");
-                spec.description = obj.getString("description");
+                spec.description = LocalizedStrings.str(obj.getString("description"));
 
                 final JSONArray tags = obj.getJSONArray("tags");
                 for (int j = 0; j < tags.length(); j++) {

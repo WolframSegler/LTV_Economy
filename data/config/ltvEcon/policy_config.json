@@ -2,153 +2,153 @@
   "policies": [
     {
       "id": "extended_shifts",
-      "name": "Extended Work Shifts",
+      "name": "policyExtendedShiftsTitle",
       "class": "wfg.ltv_econ.intel.market.policies.ExtendedShiftsPolicy",
       "posterPath": "graphics/policies/extended_shifts.png",
       "cost": 500,
       "durationDays": 21,
       "cooldownDays": 42,
-      "description": "Management mandates longer work shifts to maximize output. Colonists labor harder, producing more for the market, but the added strain leaves them fatigued and less content."
+      "description": "policyExtendedShiftsDesc"
     },
     {
       "id": "luddic_prophet_festival",
-      "name": "Festival of the Founding Prophet",
+      "name": "policyLuddicProphetFestivalTitle",
       "class": "wfg.ltv_econ.intel.market.policies.LuddicFestivalPolicy",
       "posterPath": "graphics/policies/luddic_prophet_festival.png",
       "cost": 6e4,
       "durationDays": 7,
       "cooldownDays": 120,
-      "description": "Colonists gather to honor Prophet Ludd's teachings and the founding of Gilead. For several days, the faithful celebrate, meditate, and reject the trappings of machinery. The air hums with hymns and ritual, reminding all of the strength of the community over industry."
+      "description": "policyLuddicProphetFestivalDesc"
     },
     {
       "id": "organ_harvesting_program",
-      "name": "Human Capital Recovery Program",
+      "name": "policyOrganHarvestingProgramTitle",
       "class": "wfg.ltv_econ.intel.market.policies.OrganHarvestingPolicy",
       "posterPath": "graphics/policies/organ_harvesting_program.png",
       "cost": 7500,
       "durationDays": 60,
       "cooldownDays": 180,
-      "description": "A covert recovery initiative targeting non-viable citizens by health and productivity metrics. Through discreet seizures and asset liquidation, biological resources and property are reclaimed to support the broader colony. The program relies on significant administrative and compliance expenditures."
+      "description": "policyOrganHarvestingProgramDesc"
     },
     {
       "id": "pharmaceutical_promotion",
-      "name": "Pharmaceutical Promotion",
+      "name": "policyPharmaceuticalPromotionTitle",
       "class": "wfg.ltv_econ.intel.market.policies.PharmaceuticalPromotionPolicy",
       "posterPath": "graphics/policies/pharmaceutical_promotion.png",
       "cost": 15000,
       "durationDays": 30,
       "cooldownDays": 210,
-      "description": "Legalizes and subsidizes production of local recreational substances for the populace. The program boosts public morale but takes a toll on health and subtly undermines social cohesion. Factions controlling markets where these substances are illegal may disapprove, while others welcome it."
+      "description": "policyPharmaceuticalPromotionDesc"
     },
     {
       "id": "fleet_mobilization_order",
-      "name": "Fleet Mobilization Order",
+      "name": "policyFleetMobilizationOrderTitle",
       "class": "wfg.ltv_econ.intel.market.policies.FleetMobilizationPolicy",
       "posterPath": "graphics/policies/fleet_mobilization_order.png",
       "cost": 5e5,
       "durationDays": 35,
       "cooldownDays": 240,
-      "description": "Temporarily bolsters the number of active fleets under colony control, allowing for greater projection of force. The operation requires substantial funding and logistical support, limiting how frequently it can be deployed."
+      "description": "policyFleetMobilizationOrderDesc"
     },
     {
       "id": "bulwark_of_orichalcum",
-      "name": "Bulwark of Orichalcum",
+      "name": "policyBulwarkOfOrichalcumTitle",
       "class": "wfg.ltv_econ.intel.market.policies.BulwarkOrichalcumPolicy",
       "posterPath": "graphics/policies/bulwark_of_orichalcum.png",
       "cost": 250000,
       "durationDays": 40,
       "cooldownDays": 480,
-      "description": "A top-priority planetary defense initiative. Defensive emplacements, garrisons, and fortifications are reinforced to mythical standards, ensuring the colony can withstand prolonged assaults. The program requires massive logistical support and sustained maintenance."
+      "description": "policyBulwarkOfOrichalcumDesc"
     },
     {
       "id": "iron_fist_decree",
-      "name": "Iron Fist Decree",
+      "name": "policyIronFistDecreeTitle",
       "class": "wfg.ltv_econ.intel.market.policies.IronFistPolicy",
       "posterPath": "graphics/policies/iron_fist_decree.png",
       "cost": 0,
       "durationDays": 60,
       "cooldownDays": 180,
-      "description": "Declares a state of martial enforcement across the colony. Security forces are granted sweeping authority to suppress unrest, dismantle dissent, and impose absolute order. Social cohesion rises sharply under strict control, but public morale, and happiness suffer as civil liberties are suspended and compliance is enforced by force."
+      "description": "policyIronFistDecreeDesc"
     },
     {
       "id": "urban_renewal_initiative",
-      "name": "Urban Renewal Initiative",
+      "name": "policyUrbanRenewalInitiativeTitle",
       "class": "wfg.ltv_econ.intel.market.policies.UrbanRenewalPolicy",
       "posterPath": "graphics/policies/urban_renewal_initiative.png",
       "cost": 1e6,
       "durationDays": 120,
       "cooldownDays": 480,
-      "description": "A comprehensive housing development plan designed to improve living conditions, public health, and overall morale of the colony. Massive construction and infrastructure investment aims to foster population growth and enhance well-being over time."
+      "description": "policyUrbanRenewalInitiativeDesc"
     },
     {
       "id": "public_health_education",
-      "name": "Public Health Education Program",
+      "name": "policyPublicHealthEducationTitle",
       "class": "wfg.ltv_econ.intel.market.policies.PublicHealthEducationPolicy",
       "posterPath": "graphics/policies/public_health_education.png",
       "cost": 1e5,
       "durationDays": 120,
       "cooldownDays": 0,
-      "description": "Colony-wide public health campaigns educate citizens on hygiene, nutrition, and disease prevention. These initiatives improve overall health and social cohesion, fostering a more resilient population with minimal disruption to daily life. Has no cooldown."
+      "description": "policyPublicHealthEducationDesc"
     },
     {
       "id": "bres_vitalis",
-      "name": "Bres Vitalis",
+      "name": "policyBresVitalisTitle",
       "class": "wfg.ltv_econ.intel.market.policies.BresVitalisPolicy",
       "posterPath": "graphics/policies/bres_vitalis.png",
       "cost": 3e4,
       "durationDays": 60,
       "cooldownDays": 360,
-      "description": "The colony administration, in consultation with Tri-Tachyon advisors, has developed a new beverage: Bres Vitalis. Marketed as a revitalizing tonic, it contains additives that lift morale and stimulate productivity, while leaving health effects unnoticable and avoiding scrutiny from other factions."
+      "description": "policyBresVitalisDesc"
     },
     {
       "id": "wellness_compliance_directive",
-      "name": "Wellness Compliance Directive",
+      "name": "policyWellnessComplianceDirectiveTitle",
       "class": "wfg.ltv_econ.intel.market.policies.WellnessCompliancePolicy",
       "posterPath": "graphics/policies/wellness_compliance_directive.png",
       "cost": 2000,
       "durationDays": 45,
       "cooldownDays": 360,
-      "description": "A public health initiative distributing advisories and educational material emphasizing vigilance and personal responsibility. Reports highlight varying health outcomes across neighborhoods and professions, encouraging citizens to monitor those deemed most at risk."
+      "description": "policyWellnessComplianceDirectiveDesc"
     },
     {
       "id": "convergence_festival",
-      "name": "The Convergence Festival",
+      "name": "policyConvergenceFestivalTitle",
       "class": "wfg.ltv_econ.intel.market.policies.ConvergenceFestivalPolicy",
       "posterPath": "graphics/policies/convergence_festival.png",
       "cost": 750000,
       "durationDays": 30,
       "cooldownDays": 360,
-      "description": "A monumental civic celebration featuring mass performances, public assemblies, and sector-wide broadcasts. The Convergence Festival brings the population together through shared spectacle and coordinated participation. The scale of the festivities requires significant logistical support."
+      "description": "policyConvergenceFestivalDesc"
     },
     {
       "id": "substance_control_act",
-      "name": "Substance Control Act",
+      "name": "policySubstanceControlActTitle",
       "class": "wfg.ltv_econ.intel.market.policies.SubstanceControlPolicy",
       "posterPath": "graphics/policies/substance_control_act.png",
       "cost": 17000,
       "durationDays": 480,
       "cooldownDays": 480,
-      "description": "A regulatory framework restricting the distribution, and consumption of controlled substances within the colony. Enhanced enforcement and compliance measures aim to reduce substance abuse, improve public health, and reinforce social order."
+      "description": "policySubstanceControlActDesc"
     },
     {
       "id": "expand_the_yards",
-      "name": "Expand the Dockyards",
+      "name": "policyExpandTheYardsTitle",
       "class": "wfg.ltv_econ.intel.market.policies.ExpandShipyardsPolicy",
       "posterPath": "graphics/policies/expand_the_yards.png",
       "cost": 600000,
       "durationDays": 120,
       "cooldownDays": 90,
-      "description": "A massive industrial undertaking to construct additional orbital drydocks and assembly gantries. Requires enormous quantities of resources. Upon completion, the faction's fleet construction capacity is permanently increased by one assembly line."
+      "description": "policyExpandTheYardsDesc"
     },
     {
       "id": "arrest_strike_organizers",
-      "name": "Strike the Agitators",
+      "name": "policyArrestStrikeOrganizersTitle",
       "class": "wfg.ltv_econ.intel.market.policies.ArrestStrikeOrganizersPolicy",
       "posterPath": "graphics/policies/arrest_strike_organizers.jpg",
       "cost": 90000,
       "durationDays": 7,
       "cooldownDays": 180,
-      "description": "Authorizes a covert one-week operation to detain identified strike agitators. At midnight, MUNISEC tactical teams sweep through targeted districts, utilizing drone surveillance and non-lethal munitions to neutralize primary targets. Decapitation of the movement's leadership effectively suppresses strike activity and discourages further public dissent."
+      "description": "policyArrestStrikeOrganizersDesc"
     }
   ]
 }

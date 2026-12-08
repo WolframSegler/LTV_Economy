@@ -9,68 +9,68 @@ import wfg.ltv_econ.config.EconConfig;
 public final class Income {
     private Income() {};
     public static final String FACTION_CREW_WAGES_KEY = "faction_fleet_crew_wages";
-    public static final String FACTION_CREW_WAGES_DESC = str("FACTION_CREW_WAGES_DESC");
+    public static final String FACTION_CREW_WAGES_DESC = str("ledgerFactionCrewWagesDesc");
 
     public static final String FACTION_SHIP_PRODUCTION_KEY = "faction_ship_production";
-    public static final String FACTION_SHIP_PRODUCTION_DESC = str("FACTION_SHIP_PRODUCTION_DESC");
+    public static final String FACTION_SHIP_PRODUCTION_DESC = str("ledgerFactionShipProductionDesc");
 
     public static final String TRADE_FUEL_PREMIUM_KEY = "fuel_premium";
-    public static final String TRADE_FUEL_PREMIUM_DESC = str("TRADE_FUEL_PREMIUM_DESC");
+    public static final String TRADE_FUEL_PREMIUM_DESC = str("ledgerTradeFuelPremiumDesc");
 
     public static final String TRADE_FLEET_SHIPMENT_KEY = "trade_fleet_shipment";
-    public static final String TRADE_FLEET_SHIPMENT_DESC = str("TRADE_FLEET_SHIPMENT_DESC");
+    public static final String TRADE_FLEET_SHIPMENT_DESC = str("ledgerTradeFleetShipmentDesc");
 
     public static final String INDEPENDENT_BASE_FEE_KEY = "independent_base_fee";
-    public static final String INDEPENDENT_BASE_FEE_DESC = str("INDEPENDENT_BASE_FEE_DESC");
+    public static final String INDEPENDENT_BASE_FEE_DESC = str("ledgerIndependentBaseFeeDesc");
 
     public static final String INDEPENDENT_PER_TON_KEY = "independent_per_ton";
-    public static final String INDEPENDENT_PER_TON_DESC = str("INDEPENDENT_PER_TON_DESC");
+    public static final String INDEPENDENT_PER_TON_DESC = str("ledgerIndependentPerTonDesc");
 
     public static final String INDEPENDENT_VALUE_PERCENT_KEY = "independent_value_percent";
-    public static final String INDEPENDENT_VALUE_PERCENT_DESC = str("INDEPENDENT_VALUE_PERCENT_DESC");
+    public static final String INDEPENDENT_VALUE_PERCENT_DESC = str("ledgerIndependentValuePercentDesc");
 
     public static final String INDEPENDENT_HAZARD_PAY_KEY = "independent_hazard_pay";
-    public static final String INDEPENDENT_HAZARD_PAY_DESC = str("INDEPENDENT_HAZARD_PAY_DESC");
+    public static final String INDEPENDENT_HAZARD_PAY_DESC = str("ledgerIndependentHazardPayDesc");
 
     public static final String INDEPENDENT_FUEL_COST_KEY = "independent_fuel_cost";
-    public static final String INDEPENDENT_FUEL_COST_DESC = str("INDEPENDENT_FUEL_COST_DESC");
+    public static final String INDEPENDENT_FUEL_COST_DESC = str("ledgerIndependentFuelCostDesc");
 
     public static final String INDEPENDENT_PATROL_COST_KEY = "independent_patrol_cost";
-    public static final String INDEPENDENT_PATROL_COST_DESC = str("INDEPENDENT_PATROL_COST_DESC");
+    public static final String INDEPENDENT_PATROL_COST_DESC = str("ledgerIndependentPatrolCostDesc");
 
     public static final String WORKER_WAGES_KEY = "wages";
-    public static final String WORKER_WAGES_DESC = str("WORKER_WAGES_DESC");
+    public static final String WORKER_WAGES_DESC = str("ledgerWorkerWagesDesc");
 
     public static final String COLONY_HAZARD_PAY_KEY = "hazard_pay";
-    public static final String COLONY_HAZARD_PAY_DESC = str("COLONY_HAZARD_PAY_DESC");
+    public static final String COLONY_HAZARD_PAY_DESC = str("ledgerColonyHazardPayDesc");
 
     public static final String POLICY_COST_KEY = "policy_cost_";
-    public static final String POLICY_COST_DESC = str("POLICY_COST_DESC");
+    public static final String POLICY_COST_DESC = str("ledgerPolicyCostDesc");
 
     public static final String PLAYER_MARKET_TRANSACTION_KEY = "player_market";
-    public static final String PLAYER_MARKET_TRANSACTION_DESC = str("PLAYER_MARKET_TRANSACTION_DESC");
+    public static final String PLAYER_MARKET_TRANSACTION_DESC = str("ledgerPlayerMarketTransactionDesc");
 
     public static final String TRADE_EXPORT_KEY = "trade_export_";
-    public static final String TRADE_EXPORT_DESC = str("TRADE_EXPORT_DESC");
+    public static final String TRADE_EXPORT_DESC = str("ledgerTradeExportDesc");
 
     public static final String TRADE_IMPORT_KEY = "trade_import_";
-    public static final String TRADE_IMPORT_DESC = str("TRADE_IMPORT_DESC");
+    public static final String TRADE_IMPORT_DESC = str("ledgerTradeImportDesc");
 
     public static final String PRIVATE_SECTOR_KEY = "private_sector";
-    public static final String PRIVATE_SECTOR_DESC = str("PRIVATE_SECTOR_EARNINGS_DESC");
+    public static final String PRIVATE_SECTOR_DESC = str("ledgerPrivateSectorEarningsDesc");
 
     public static final String INDUSTRY_INCOME_KEY = "industry_income_";
-    public static final String INDUSTRY_INCOME_DESC = str("INDUSTRY_INCOME_DESC");
+    public static final String INDUSTRY_INCOME_DESC = str("ledgerIndustryIncomeDesc");
     public static final String INDUSTRY_UPKEEP_KEY = "industry_upkeep";
-    public static final String INDUSTRY_UPKEEP_DESC = str("INDUSTRY_UPKEEP_DESC");
+    public static final String INDUSTRY_UPKEEP_DESC = str("ledgerIndustryUpkeepDesc");
 
     public static final String DEBT_DEBUFF_KEY = "ltv_econ_debt_debuff";
-    public static final String DEBT_STABILITY_DEBUFF_DESC = str("DEBT_STABILITY_DEBUFF_DESC");
-    public static final String DEBT_UPKEEP_DEBUFF_DESC = str("DEBT_UPKEEP_DEBUFF_DESC");
-    public static final String DEBT_IMMIGRATION_DEBUFF_DESC = str("DEBT_IMMIGRATION_DEBUFF_DESC");
+    public static final String DEBT_STABILITY_DEBUFF_DESC = str("ledgerDebtStabilityDebuffDesc");
+    public static final String DEBT_UPKEEP_DEBUFF_DESC = str("ledgerDebtUpkeepDebuffDesc");
+    public static final String DEBT_IMMIGRATION_DEBUFF_DESC = str("ledgerDebtImmigrationDebuffDesc");
 
     public static final String STOCKPILE_MARKUP_KEY = "stockpile_markup";
-    public static final String STOCKPILE_MARKUP_DESC = str("STOCKPILE_MARKUP_DESC");
+    public static final String STOCKPILE_MARKUP_DESC = str("ledgerStockpileMarkupDesc");
 
     public static String getDesc(String key) {
         switch (key) {

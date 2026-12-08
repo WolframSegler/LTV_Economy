@@ -31,7 +31,7 @@ public final class WorkerRegistry implements Serializable {
 
     private final Object readResolve() {
         registry.values().removeIf(inner -> {
-            inner.values().removeIf(p -> p.market == null);
+            inner.values().removeIf(p -> p.getMarket() == null);
             return inner.isEmpty();
         });
 
@@ -41,7 +41,7 @@ public final class WorkerRegistry implements Serializable {
     public final void resetWorkersAssigned(boolean resetPlayerIndustries) {
         for (ArrayMap<String, IndustryWorkerData> inner : registry.values()) {
             for (IndustryWorkerData data : inner.values()) {
-                if (!resetPlayerIndustries && data.market.isPlayerOwned()) continue;
+                if (!resetPlayerIndustries && data.getMarket().isPlayerOwned()) continue;
                 data.resetWorkersAssigned();
             }
         }
@@ -50,7 +50,7 @@ public final class WorkerRegistry implements Serializable {
     public final void resetWorkersAssignedByMarket(List<MarketAPI> markets) {
         for (ArrayMap<String, IndustryWorkerData> inner : registry.values()) {
             for (IndustryWorkerData data : inner.values()) {
-                if (markets.contains(data.market)) {
+                if (markets.contains(data.getMarket())) {
                     data.resetWorkersAssigned();
                 }
             }
@@ -107,11 +107,13 @@ public final class WorkerRegistry implements Serializable {
         final var marketMap = getMarketMap(marketID);
         if (marketMap == null) return Collections.emptyList();
 
-        return new ArrayList<>(marketMap.values());
+        synchronized (marketMap) {
+            return new ArrayList<>(marketMap.values());
+        }
     }
 
-    public static final long getWorkerCap(String marketID) {
-        return WorkerPoolRegistry.get(marketID).getWorkerPool();
+    public static final long getWorkerCap(MarketAPI market) {
+        return WorkerPoolRegistry.get(market).getWorkerPool();
     }
 
     public final IndustryWorkerData getData(String marketID, String industryID) {
@@ -146,9 +148,13 @@ public final class WorkerRegistry implements Serializable {
     }
 
     public final synchronized IndustryWorkerData getForceRegisterData(String marketID, String industryID) {
-        return getOrCreateMarketMap(marketID).computeIfAbsent(
-            IndustryConfigManager.getBaseIndustryID(industryID), i -> new IndustryWorkerData(marketID, i)
-        );
+        final ArrayMap<String, IndustryWorkerData> marketMap = getOrCreateMarketMap(marketID);
+        synchronized (marketMap) {
+            return marketMap.computeIfAbsent(
+                IndustryConfigManager.getBaseIndustryID(industryID),
+                i -> new IndustryWorkerData(marketID, i)
+            );
+        }
     }
 
     public final IndustryWorkerData getRegisterData(String marketID, IndustrySpecAPI ind) {
@@ -168,7 +174,8 @@ public final class WorkerRegistry implements Serializable {
     }
 
     public final void setData(IndustryWorkerData data) {
-        getOrCreateMarketMap(data.marketID).put(data.indID, data);
+        final ArrayMap<String, IndustryWorkerData> marketMap = getOrCreateMarketMap(data.marketID);
+        synchronized (marketMap) { marketMap.put(data.indID, data); }
     }
 
     public final ArrayList<IndustryWorkerData> getRegistry() {
@@ -193,7 +200,7 @@ public final class WorkerRegistry implements Serializable {
         public final String marketID;
         public final String indID;
         
-        public transient MarketAPI market;
+        private transient MarketAPI market;
         
         private final ArrayMap<String, Float> outputRatios = new ArrayMap<>(2);
         private float outputRatioSum = 0f;
@@ -201,14 +208,11 @@ public final class WorkerRegistry implements Serializable {
         public IndustryWorkerData(String marketID, String industryID) {
             this.marketID = marketID;
             this.indID = IndustryConfigManager.getBaseIndustryID(industryID);
-
-            readResolve();
         }
 
-        public Object readResolve() {
-            market = Global.getSector().getEconomy().getMarket(marketID);
-
-            return this;
+        public final MarketAPI getMarket() {
+            if (market == null) market = Global.getSector().getEconomy().getMarket(marketID);
+            return market;
         }
 
         /** Copy Constructor */
@@ -242,11 +246,11 @@ public final class WorkerRegistry implements Serializable {
         }
 
         public final long getWorkersAssigned() {
-            return (long) (outputRatioSum * WorkerRegistry.getWorkerCap(marketID));
+            return (long) (outputRatioSum * WorkerRegistry.getWorkerCap(getMarket()));
         }
 
         public final long getAssignedForOutput(String comID) {
-            return (long) (WorkerRegistry.getWorkerCap(marketID) * outputRatios.getOrDefault(comID, 0f));
+            return (long) (WorkerRegistry.getWorkerCap(getMarket()) * outputRatios.getOrDefault(comID, 0f));
         }
 
         public final float getAssignedRatioForOutput(String comID) {
@@ -280,8 +284,8 @@ public final class WorkerRegistry implements Serializable {
          * @return presence status
          */
         public final boolean ensurePresence() {
-            if (market != null) {
-                for (Industry ind : market.getIndustries()) {
+            if (getMarket() != null) {
+                for (Industry ind : getMarket().getIndustries()) {
                     if (IndustryConfigManager.getBaseIndustryID(ind).equals(indID)) {
                         return true;
                     }

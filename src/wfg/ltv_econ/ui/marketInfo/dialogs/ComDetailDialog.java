@@ -504,7 +504,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
         consumerButton.setAppendShortcutToText(true);
 
         section.add(producerButton).inTL(0, -btnHeight);
-        section.add(consumerButton).leftOfBottom(producerButton, 0f);
+        section.add(consumerButton).rightOfBottom(producerButton, 0f);
         
         if (mode == 0) {
             producerButton.setChecked(true);

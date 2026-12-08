@@ -9,6 +9,7 @@ import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import wfg.ltv_econ.constant.strings.LocalizedStrings;
 import wfg.ltv_econ.intel.market.policies.MarketPolicy;
 import wfg.native_ui.util.ArrayMap;
 
@@ -33,6 +34,8 @@ public final class PolicyConfigLoader {
 
     @SuppressWarnings("unchecked")
     public static final void loadConfig() {
+        PolicyConfig.map.clear();
+
         try {
             final JSONArray root = getConfig().getJSONArray("policies");
 
@@ -41,7 +44,7 @@ public final class PolicyConfigLoader {
                 final PolicySpec spec = new PolicySpec();
 
                 spec.id = obj.getString("id");
-                spec.name = obj.getString("name");
+                spec.name = LocalizedStrings.str(obj.getString("name"));
                 spec.marketPolicyClass = (Class<? extends MarketPolicy>)
                     settings.getScriptClassLoader().loadClass(obj.getString("class")
                 );
@@ -49,7 +52,7 @@ public final class PolicyConfigLoader {
                 spec.cost = obj.getInt("cost");
                 spec.durationDays = obj.getInt("durationDays");
                 spec.cooldownDays = obj.getInt("cooldownDays");
-                spec.description = obj.getString("description");
+                spec.description = LocalizedStrings.str(obj.getString("description"));
 
                 if (PolicyConfig.map.containsKey(spec.id)) {
                     throw new RuntimeException(
