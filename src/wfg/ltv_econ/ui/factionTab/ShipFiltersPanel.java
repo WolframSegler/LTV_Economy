@@ -21,7 +21,7 @@ import wfg.native_ui.ui.widget.Button.CutStyle;
 import wfg.native_ui.util.NativeUiUtils;
 
 public final class ShipFiltersPanel extends UIContainer {
-    private static final String emptyNameFieldTxt = "Ctrl-F to search";
+    private static final String EMPTY_NAME_FIELD_TXT = str("uiTxtSearchShortcutHint");
     private static final int btnW = 100;
     private static final int btnH = 24;
     private static final Color nearBlack = new Color(20, 20, 25);
@@ -132,7 +132,7 @@ public final class ShipFiltersPanel extends UIContainer {
 
         if (nameField.hasFocus()) {
             final String current = nameField.getText();
-            final boolean equalsEmptyFieldTxt = current.equals(emptyNameFieldTxt);
+            final boolean equalsEmptyFieldTxt = current.equals(EMPTY_NAME_FIELD_TXT);
 
             if (!current.equals(ShipFilters.searchQuery) && !equalsEmptyFieldTxt) {
                 ShipFilters.searchQuery = current;
@@ -144,7 +144,7 @@ public final class ShipFiltersPanel extends UIContainer {
         } else {
             nameField.setColor(gray);
             if (nameField.getText().isBlank()) {
-                nameField.setText(emptyNameFieldTxt);
+                nameField.setText(EMPTY_NAME_FIELD_TXT);
             }
         }
     }
