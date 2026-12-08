@@ -14,4 +14,9 @@ public final class Blackhole extends BaseIndustry {
     public boolean isAvailableToBuild() {
         return DebugFlags.COLONY_DEBUG;
     }
+
+    @Override
+    public boolean showWhenUnavailable() {
+        return false;
+    }
 }
