@@ -64,6 +64,7 @@ public abstract class AbstractManagementPanel extends UIContainer implements UIB
         contentPanel = new UIContainer(CONTENT_PANEL_W, MAIN_PANEL_H);
         add(optionsPanel).inTL(0f, NAV_BUTTON_H + btnLineGap*2 + pad);
         add(contentPanel).rightOfTop(optionsPanel, opad);
+        optionsPanel.bringToFront();
 
         firstButton.click(false);
     }

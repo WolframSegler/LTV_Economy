@@ -188,7 +188,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
         final String marketID = market.getId();
         WorkerPoolCondition.addToMarket(market);
         WorkerRegistry.instance().register(market);
-        WorkerPoolRegistry.instance().register(marketID);
+        WorkerPoolRegistry.instance().register(market);
         MarketFinanceRegistry.instance().register(marketID);
         if (!mRegisteredMarkets.add(marketID)) return;
 
@@ -662,15 +662,17 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
 
             for (int i = 0; i < N; i++) {
                 final MarketAPI m = markets.get(i);
-                final double w = CommodityDomain.sizeFactor(m) * CommodityDomain.accessibilityFactor(m) * (m.isPlayerOwned() ? 0.3f : 1f);
+                final double w = m.isPlayerOwned() ? 0d : CommodityDomain.sizeFactor(m) * CommodityDomain.accessibilityFactor(m);
                 weights[i] = w;
                 totalWeight += w;
             }
 
-            for (int i = 0; i < N; i++) {
-                final long share = (long) (pool * (weights[i] / totalWeight));
-                if (share > 0l) {
-                    reg.getLedger(markets.get(i)).add(PRIVATE_SECTOR_KEY, share, getDesc(PRIVATE_SECTOR_KEY));
+            if (totalWeight > 0d) {
+                for (int i = 0; i < N; i++) {
+                    final long share = (long) (pool * (weights[i] / totalWeight));
+                    if (share > 0l) {
+                        reg.getLedger(markets.get(i)).add(PRIVATE_SECTOR_KEY, share, getDesc(PRIVATE_SECTOR_KEY));
+                    }
                 }
             }
         }

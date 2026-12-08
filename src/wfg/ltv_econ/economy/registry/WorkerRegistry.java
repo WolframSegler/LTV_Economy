@@ -110,8 +110,8 @@ public final class WorkerRegistry implements Serializable {
         return new ArrayList<>(marketMap.values());
     }
 
-    public static final long getWorkerCap(String marketID) {
-        return WorkerPoolRegistry.get(marketID).getWorkerPool();
+    public static final long getWorkerCap(MarketAPI market) {
+        return WorkerPoolRegistry.get(market).getWorkerPool();
     }
 
     public final IndustryWorkerData getData(String marketID, String industryID) {
@@ -201,14 +201,11 @@ public final class WorkerRegistry implements Serializable {
         public IndustryWorkerData(String marketID, String industryID) {
             this.marketID = marketID;
             this.indID = IndustryConfigManager.getBaseIndustryID(industryID);
-
-            readResolve();
         }
 
-        public Object readResolve() {
-            market = Global.getSector().getEconomy().getMarket(marketID);
-
-            return this;
+        public final MarketAPI getMarket() {
+            if (market == null) market = Global.getSector().getEconomy().getMarket(marketID);
+            return market;
         }
 
         /** Copy Constructor */
@@ -242,11 +239,11 @@ public final class WorkerRegistry implements Serializable {
         }
 
         public final long getWorkersAssigned() {
-            return (long) (outputRatioSum * WorkerRegistry.getWorkerCap(marketID));
+            return (long) (outputRatioSum * WorkerRegistry.getWorkerCap(getMarket()));
         }
 
         public final long getAssignedForOutput(String comID) {
-            return (long) (WorkerRegistry.getWorkerCap(marketID) * outputRatios.getOrDefault(comID, 0f));
+            return (long) (WorkerRegistry.getWorkerCap(getMarket()) * outputRatios.getOrDefault(comID, 0f));
         }
 
         public final float getAssignedRatioForOutput(String comID) {
@@ -280,8 +277,8 @@ public final class WorkerRegistry implements Serializable {
          * @return presence status
          */
         public final boolean ensurePresence() {
-            if (market != null) {
-                for (Industry ind : market.getIndustries()) {
+            if (getMarket() != null) {
+                for (Industry ind : getMarket().getIndustries()) {
                     if (IndustryConfigManager.getBaseIndustryID(ind).equals(indID)) {
                         return true;
                     }

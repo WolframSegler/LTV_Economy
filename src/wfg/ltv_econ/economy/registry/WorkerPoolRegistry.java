@@ -27,27 +27,15 @@ public final class WorkerPoolRegistry {
     }
 
     public static final WorkerPool get(MarketAPI market) {
-        return get(market.getId());
-    }
-
-    public static final WorkerPool get(String marketID) {
-        return instance().getPool(marketID);
+        return instance().getPool(market);
     }
 
     public final WorkerPool getPool(MarketAPI market) {
-        return getPool(market.getId());
-    }
-
-    public final WorkerPool getPool(String marketID) {
-        return registry.computeIfAbsent(marketID, p -> new WorkerPool(marketID));
+        return registry.computeIfAbsent(market.getId(), p -> new WorkerPool(market));
     }
 
     public final void register(MarketAPI market) {
-        register(market.getId());
-    }
-
-    public final void register(String marketID) {
-        registry.putIfAbsent(marketID, new WorkerPool(marketID));
+        registry.putIfAbsent(market.getId(), new WorkerPool(market));
     }
 
     public final void remove(MarketAPI market) {
@@ -81,8 +69,9 @@ public final class WorkerPoolRegistry {
         private long workerPool = 0l;
         private float freeWorkerRatio = 1f;
 
-        public WorkerPool(String marketID) {
-            this.marketID = marketID;
+        public WorkerPool(MarketAPI market) {
+            this.marketID = market.getId();
+            this.market = market;
 
             recalculate();
         }

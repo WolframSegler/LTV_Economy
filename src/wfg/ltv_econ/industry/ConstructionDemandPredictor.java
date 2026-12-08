@@ -63,7 +63,7 @@ public final class ConstructionDemandPredictor {
         final MarketAPI market = ind.getMarket();
         final String indID = ind.getSpec().getId();
         final IndustryConfig indCfg = IndustryConfigManager.getIndConfig(indID);
-        final WorkerPool pool = WorkerPoolRegistry.instance().getPool(market.getId());
+        final WorkerPool pool = WorkerPoolRegistry.instance().getPool(market);
 
         final float capacity = getIndustryCapacity(indCfg);
         final float freeRatio = pool.getFreeWorkerRatio();
