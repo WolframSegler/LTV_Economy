@@ -31,7 +31,7 @@ public final class WorkerRegistry implements Serializable {
 
     private final Object readResolve() {
         registry.values().removeIf(inner -> {
-            inner.values().removeIf(p -> p.market == null);
+            inner.values().removeIf(p -> p.getMarket() == null);
             return inner.isEmpty();
         });
 
@@ -41,7 +41,7 @@ public final class WorkerRegistry implements Serializable {
     public final void resetWorkersAssigned(boolean resetPlayerIndustries) {
         for (ArrayMap<String, IndustryWorkerData> inner : registry.values()) {
             for (IndustryWorkerData data : inner.values()) {
-                if (!resetPlayerIndustries && data.market.isPlayerOwned()) continue;
+                if (!resetPlayerIndustries && data.getMarket().isPlayerOwned()) continue;
                 data.resetWorkersAssigned();
             }
         }
@@ -50,7 +50,7 @@ public final class WorkerRegistry implements Serializable {
     public final void resetWorkersAssignedByMarket(List<MarketAPI> markets) {
         for (ArrayMap<String, IndustryWorkerData> inner : registry.values()) {
             for (IndustryWorkerData data : inner.values()) {
-                if (markets.contains(data.market)) {
+                if (markets.contains(data.getMarket())) {
                     data.resetWorkersAssigned();
                 }
             }
@@ -200,7 +200,7 @@ public final class WorkerRegistry implements Serializable {
         public final String marketID;
         public final String indID;
         
-        public transient MarketAPI market;
+        private transient MarketAPI market;
         
         private final ArrayMap<String, Float> outputRatios = new ArrayMap<>(2);
         private float outputRatioSum = 0f;
