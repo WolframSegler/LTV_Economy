@@ -118,15 +118,13 @@ public class ProfitExportGoal implements CustomObjective, CustomConstraint {
         return Arrays.asList(
             new RadioParameter(
                 "metric", str("uiGoalParamValueMetric"),
-                Arrays.asList(
-                    str("uiGoalParamValueMetricBaseValue"),
-                    str("uiGoalParamValueMetricProductionMargin")
+                Arrays.asList(Metric.BASE_VALUE.name(), Metric.MARGIN.name()),
+                Map.of(
+                    Metric.BASE_VALUE.name(), str("uiGoalParamValueMetricBaseValue"),
+                    Metric.MARGIN.name(), str("uiGoalParamValueMetricProductionMargin")
                 ),
-                () -> metric == Metric.BASE_VALUE
-                        ? str("uiGoalParamValueMetricBaseValue")
-                        : str("uiGoalParamValueMetricProductionMargin"),
-                v -> metric = str("uiGoalParamValueMetricBaseValue").equals(v)
-                        ? Metric.BASE_VALUE : Metric.MARGIN
+                () -> metric.name(),
+                v -> metric = Metric.valueOf(v)
             ),
             new DoubleParameter(
                 "weight", str("uiGoalParamDiscountStrength"),

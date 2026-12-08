@@ -107,7 +107,9 @@ public final class WorkerRegistry implements Serializable {
         final var marketMap = getMarketMap(marketID);
         if (marketMap == null) return Collections.emptyList();
 
-        return new ArrayList<>(marketMap.values());
+        synchronized (marketMap) {
+            return new ArrayList<>(marketMap.values());
+        }
     }
 
     public static final long getWorkerCap(MarketAPI market) {
@@ -146,9 +148,13 @@ public final class WorkerRegistry implements Serializable {
     }
 
     public final synchronized IndustryWorkerData getForceRegisterData(String marketID, String industryID) {
-        return getOrCreateMarketMap(marketID).computeIfAbsent(
-            IndustryConfigManager.getBaseIndustryID(industryID), i -> new IndustryWorkerData(marketID, i)
-        );
+        final ArrayMap<String, IndustryWorkerData> marketMap = getOrCreateMarketMap(marketID);
+        synchronized (marketMap) {
+            return marketMap.computeIfAbsent(
+                IndustryConfigManager.getBaseIndustryID(industryID),
+                i -> new IndustryWorkerData(marketID, i)
+            );
+        }
     }
 
     public final IndustryWorkerData getRegisterData(String marketID, IndustrySpecAPI ind) {
@@ -168,7 +174,8 @@ public final class WorkerRegistry implements Serializable {
     }
 
     public final void setData(IndustryWorkerData data) {
-        getOrCreateMarketMap(data.marketID).put(data.indID, data);
+        final ArrayMap<String, IndustryWorkerData> marketMap = getOrCreateMarketMap(data.marketID);
+        synchronized (marketMap) { marketMap.put(data.indID, data); }
     }
 
     public final ArrayList<IndustryWorkerData> getRegistry() {

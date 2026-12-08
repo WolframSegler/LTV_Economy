@@ -767,6 +767,10 @@
         "marketEventMiasmaInTheStreetsTitle": "街头瘴气",
         "marketEventMiasmaInTheStreetsDesc": "一种神秘的疾病在殖民地蔓延，令居民感到不安并扰乱日常生活。其来源不明，但每个人都感受到了它的影响。",
         "marketEventGeneralStrikeDesc": "纠察线在殖民地各处涌现。标语上写着：“一人受伤，众人皆伤。”工人们高呼“团结则能谈判，分裂则只能乞求”，放下工具，停产停工。",
+        "workerPlanSelfSufficiencyTitle": "自给自足",
+        "workerPlanSelfSufficiencyDesc": "优先满足派系需求。剩余工人分配到最廉价的生产。",
+        "workerPlanMaxProfitTitle": "利润最大化",
+        "workerPlanMaxProfitDesc": "在不超过全球需求的范围内，最大化最有价值商品的出口。",
         "policyExtendedShiftsTitle": "延长工时",
         "policyExtendedShiftsDesc": "管理层强制延长工作班次以最大化产出。殖民者辛勤劳作，为市场生产更多产品，但额外的压力使他们疲惫不堪，满意度降低。",
         "policyLuddicProphetFestivalTitle": "创教先知节",
@@ -796,6 +800,7 @@
         "policyExpandTheYardsTitle": "扩建船坞",
         "policyExpandTheYardsDesc": "一项建造额外轨道干船坞和装配龙门架的大型工业工程。需要大量资源。完成后，派系的舰队建造能力将永久增加一条装配线。",
         "policyArrestStrikeOrganizersTitle": "清剿煽动者",
-        "policyArrestStrikeOrganizersDesc": "授权展开为期一周的秘密行动，以拘留已查明的罢工煽动分子。午夜时分，MUNISEC战术小队在无人机侦察与非致命性武器的配合下突袭目标区域，迅速压制主要头目。斩断运动领导层后，罢工活动将得到有效遏制，公众的进一步异议也将被震慑。"
+        "policyArrestStrikeOrganizersDesc": "授权展开为期一周的秘密行动，以拘留已查明的罢工煽动分子。午夜时分，MUNISEC战术小队在无人机侦察与非致命性武器的配合下突袭目标区域，迅速压制主要头目。斩断运动领导层后，罢工活动将得到有效遏制，公众的进一步异议也将被震慑。",
+        "uiDefaultNewWorkerPlanName": "新计划"
     }
 }

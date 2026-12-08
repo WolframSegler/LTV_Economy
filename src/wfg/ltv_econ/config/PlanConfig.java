@@ -31,18 +31,14 @@ public final class PlanConfig {
         public final List<CustomGoal> goals = new ArrayList<>(8);
         public final ObjectiveConfig objConfig = new ObjectiveConfig();
         public final PiecewiseSegments segments = new PiecewiseSegments();
-        public String id;
         public boolean isCustom;
+        public String id;
+        public String name = "";
         public String description = "";
 
 
-        public WorkerAllocationPlan() {
-            copySafeKey = Misc.genRandomSeed();
-        }
-
-        public WorkerAllocationPlan(long copySafeKey) {
-            this.copySafeKey = copySafeKey;
-        }
+        public WorkerAllocationPlan() { copySafeKey = Misc.genRandomSeed(); }
+        public WorkerAllocationPlan(long copySafeKey) { this.copySafeKey = copySafeKey; }
 
         @Override
         public boolean equals(Object obj) {
@@ -56,13 +52,14 @@ public final class PlanConfig {
             plan.objConfig.goal = objConfig.goal;
             plan.objConfig.maxIter = objConfig.maxIter;
 
-            plan.id = id;
             plan.isCustom = isCustom;
+            plan.id = id;
+            plan.name = name;
             plan.description = description;
 
             for (PiecewiseSegment seg : segments.segments.values()) {
                 final PiecewiseSegment copySeg = seg.copy();
-                plan.segments.segments.put(copySeg.id, seg);
+                plan.segments.segments.put(copySeg.id, copySeg);
             }
 
             return plan;

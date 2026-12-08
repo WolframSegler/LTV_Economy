@@ -800,6 +800,7 @@
         "policyExpandTheYardsTitle": "Expand the Dockyards",
         "policyExpandTheYardsDesc": "A massive industrial undertaking to construct additional orbital drydocks and assembly gantries. Requires enormous quantities of resources. Upon completion, the faction's fleet construction capacity is permanently increased by one assembly line.",
         "policyArrestStrikeOrganizersTitle": "Strike the Agitators",
-        "policyArrestStrikeOrganizersDesc": "Authorizes a covert one-week operation to detain identified strike agitators. At midnight, MUNISEC tactical teams sweep through targeted districts, utilizing drone surveillance and non-lethal munitions to neutralize primary targets. Decapitation of the movement's leadership effectively suppresses strike activity and discourages further public dissent."
+        "policyArrestStrikeOrganizersDesc": "Authorizes a covert one-week operation to detain identified strike agitators. At midnight, MUNISEC tactical teams sweep through targeted districts, utilizing drone surveillance and non-lethal munitions to neutralize primary targets. Decapitation of the movement's leadership effectively suppresses strike activity and discourages further public dissent.",
+        "uiDefaultNewWorkerPlanName": "New Plan"
     }
 }
