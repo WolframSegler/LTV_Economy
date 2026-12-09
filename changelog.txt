@@ -1,3 +1,6 @@
+Version 0.5.2-beta | SAVE COMPATIBLE
+- Added tooltip to industry balancer changes table rows.
+
 Version 0.5.1-beta | SAVE COMPATIBLE
 - Fixed commodity detail dialog importers button placement.
 - Fixed crash caused by Sentinel becoming a colony.

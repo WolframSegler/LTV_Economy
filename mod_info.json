@@ -2,9 +2,9 @@
 	"id":"wfg_ltv_econ",
 	"name":"LTV Economy",
 	"author":"WolframSegler",
-	"version": "0.5.1",
+	"version": "0.5.2",
 	"description":"Annals of Trade and Production, shaping the sector's construction.",
-	"gameVersion":"0.98.5a-RC9",
+	"gameVersion":"0.98.5a-RC10",
 	"utility": false,
 	"jars": [
         "jars/main/ltv_economy.jar",
