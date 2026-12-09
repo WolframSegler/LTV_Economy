@@ -21,7 +21,6 @@ import wfg.native_ui.ui.widget.Button.CutStyle;
 import wfg.native_ui.util.NativeUiUtils;
 
 public final class ShipFiltersPanel extends UIContainer {
-    private static final String EMPTY_NAME_FIELD_TXT = str("uiTxtSearchShortcutHint");
     private static final int btnW = 100;
     private static final int btnH = 24;
     private static final Color nearBlack = new Color(20, 20, 25);
@@ -39,6 +38,8 @@ public final class ShipFiltersPanel extends UIContainer {
         nameField.setMaxChars(30);
         nameField.setLimitByStringWidth(true);
         nameField.setUndoOnEscape(true);
+        nameField.setHint(str("uiTxtSearchShortcutHint"));
+        nameField.setColor(base);
         add(nameField).inBL(hpad, 0f);
 
         float btnX = 200 + hpad*3;
@@ -132,19 +133,9 @@ public final class ShipFiltersPanel extends UIContainer {
 
         if (nameField.hasFocus()) {
             final String current = nameField.getText();
-            final boolean equalsEmptyFieldTxt = current.equals(EMPTY_NAME_FIELD_TXT);
-
-            if (!current.equals(ShipFilters.searchQuery) && !equalsEmptyFieldTxt) {
+            if (!current.equals(ShipFilters.searchQuery)) {
                 ShipFilters.searchQuery = current;
                 target.buildUI();
-            } else if (equalsEmptyFieldTxt) {
-                nameField.setText("");
-                nameField.setColor(base);
-            }
-        } else {
-            nameField.setColor(gray);
-            if (nameField.getText().isBlank()) {
-                nameField.setText(EMPTY_NAME_FIELD_TXT);
             }
         }
     }
