@@ -1,5 +1,6 @@
 Version 0.5.2-beta | SAVE COMPATIBLE
 - Added tooltip to industry balancer changes table rows.
+- Fixed crashes caused by dynamic config generation and industry config initialization.
 
 Version 0.5.1-beta | SAVE COMPATIBLE
 - Fixed commodity detail dialog importers button placement.

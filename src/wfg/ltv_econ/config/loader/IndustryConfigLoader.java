@@ -18,11 +18,13 @@ import com.fs.starfarer.api.Global;
 import wfg.ltv_econ.config.EconConfig;
 import wfg.ltv_econ.config.IndustryConfigManager.IndustryConfig;
 import wfg.ltv_econ.config.IndustryConfigManager.OutputConfig;
+import wfg.ltv_econ.config.IndustryConfigManager.InputMode;
 import wfg.ltv_econ.constant.EconomyConstants;
 import wfg.ltv_econ.industry.IndustryIOs;
 import wfg.native_ui.util.ArrayMap;
 
 public final class IndustryConfigLoader {
+    private IndustryConfigLoader() {};
     private static final Logger log = Global.getLogger(IndustryConfigLoader.class);
 
     private static final String CONFIG_PATH = "./data/config/ltvEcon/industry_config.json";
@@ -32,7 +34,6 @@ public final class IndustryConfigLoader {
     private static JSONObject config;
     private static JSONObject dynamic_config;
 
-    private IndustryConfigLoader() {};
     public static final String getDynamicConfigVersion() {
         final JSONObject root = getConfig(true);
         try {
@@ -79,13 +80,15 @@ public final class IndustryConfigLoader {
                     "marketScaleBase", 10d
                 );
                 if (workerAssignableLimit <= 0f) throw new IllegalArgumentException("workerAssignableLimit must be greater than 0");
-                if (marketScaleBase <= 0f) throw new IllegalArgumentException("marketScalebase  must be greater than 0");
+                if (marketScaleBase <= 0f) throw new IllegalArgumentException("marketScalebase must be greater than 0");
 
                 final boolean isAbstract = !EconomyConstants.econCommodityIDs.contains(outputId);
                 final boolean scaleWSize = outputData.optBoolean("scaleWithMarketSize", false);
                 final boolean useWorkers = outputData.optBoolean("usesWorkers", false);
                 final boolean checkLegality = outputData.optBoolean("checkLegality", false);
                 final boolean activeBuilding = outputData.optBoolean("activeDuringBuilding", false);
+
+                if (isAbstract && useWorkers) throw new IllegalArgumentException("Abstract outputs may not use workers");
 
                 final List<String> marketCondsAllFalse = new ArrayList<>();
                 if (outputData.has("ifMarketCondsAllFalse")) {
@@ -103,45 +106,48 @@ public final class IndustryConfigLoader {
                     }
                 }
 
-                final ArrayMap<String, Float> ConsumptionMap = new ArrayMap<>(4);
-                if (outputData.has("InputsPerUnitOutput")) {
-                    final JSONObject consumption = outputData.getJSONObject("InputsPerUnitOutput");
-                    final Iterator<String> inputIds = consumption.keys();
-                    while (inputIds.hasNext()) {
-                        final String inputId = inputIds.next();
-                        if (inputId.equals(IndustryIOs.ABSTRACT_COM)) {
-                            throw new IllegalArgumentException("InputsPerUnitOutput cannot have an abstract input");
-                        }
+                final boolean hasInputsPerUnitOutput = outputData.has("InputsPerUnitOutput");
+                final boolean hasCCMoneyDist = outputData.has("CCMoneyDist");
 
-                        final float amount = (float) consumption.getDouble(inputId);
-                        if (amount < 0f) throw new IllegalArgumentException("InputsPerUnitOutput input amounts must be > 0");
-                        ConsumptionMap.put(inputId, amount);
-                    }
-                }
+                if (hasInputsPerUnitOutput && hasCCMoneyDist) throw new IllegalArgumentException(
+                    "InputsPerUnitOutput and CCMoneyDist are mutually exclusive. Violated by output " + outputId + " of " + indID
+                );
 
-                final ArrayMap<String, Float> CCMoneyDist = new ArrayMap<>(4);
-                if (outputData.has("CCMoneyDist")) {
-                    final JSONObject consumption = outputData.getJSONObject("CCMoneyDist");
-                    final Iterator<String> inputIds = consumption.keys();
-                    while (inputIds.hasNext()) {
-                        final String inputId = inputIds.next();
-                        final float alloc = (float) consumption.getDouble(inputId);
-                        if (alloc <= 0f) throw new IllegalArgumentException("CC money weight must be > 0");
-                        CCMoneyDist.put(inputId, alloc);
+                if (!hasInputsPerUnitOutput && !hasCCMoneyDist) throw new IllegalArgumentException(
+                    "Must specify InputsPerUnitOutput or CCMoneyDist. Violated by output " + outputId + " of " + indID
+                );
+
+                if (isAbstract && hasCCMoneyDist) throw new IllegalArgumentException(
+                    "CCMoneyDist may not be used for abstract outputs. Violated by output " + outputId + " of " + indID
+                );
+
+                final ArrayMap<String, Float> inputsMap = new ArrayMap<>(4);
+                final JSONObject consumption = outputData.getJSONObject(hasInputsPerUnitOutput ?
+                    "InputsPerUnitOutput" : "CCMoneyDist"
+                );
+                final Iterator<String> inputIds = consumption.keys();
+                while (inputIds.hasNext()) {
+                    final String inputId = inputIds.next();
+                    if (hasInputsPerUnitOutput && inputId.equals(IndustryIOs.ABSTRACT_COM)) {
+                        throw new IllegalArgumentException("InputsPerUnitOutput cannot have an abstract input");
                     }
+
+                    final float amount = (float) consumption.getDouble(inputId);
+                    if (amount <= 0f) throw new IllegalArgumentException("input amounts must be > 0");
+                    inputsMap.put(inputId, amount);
                 }
 
                 final OutputConfig opt = new OutputConfig(
                     outputId,
                     baseProd,
-                    CCMoneyDist,
+                    hasInputsPerUnitOutput ? InputMode.PER_UNIT_OUTPUT : InputMode.CC_MONEY_DIST,
+                    inputsMap,
                     scaleWSize,
                     useWorkers,
                     isAbstract,
                     checkLegality,
                     marketCondsAllFalse,
                     marketCondsAllTrue,
-                    ConsumptionMap,
                     workerAssignableLimit,
                     marketScaleBase,
                     target,
@@ -211,22 +217,16 @@ public final class IndustryConfigLoader {
                 optJson.put("target", opt.target);
                 optJson.put("workerAssignableLimit", opt.workerAssignableLimit);
                 optJson.put("marketScaleBase", opt.marketScaleBase);
+                optJson.put("scaleWithMarketSize", opt.scaleWithMarketSize);
+                optJson.put("usesWorkers", opt.usesWorkers);
+                optJson.put("checkLegality", opt.checkLegality);
+                optJson.put("activeDuringBuilding", opt.activeDuringBuilding);
 
-                if (opt.CCMoneyDist != null && !opt.CCMoneyDist.isEmpty()) {
-                    JSONObject ccJson = new JSONObject();
-                    for (Entry<String, Float> e : opt.CCMoneyDist.singleEntrySet()) {
-                        ccJson.put(e.getKey(), e.getValue());
-                    }
-                    optJson.put("CCMoneyDist", ccJson);
+                final JSONObject inputsJson = new JSONObject();
+                for (final Entry<String, Float> e : opt.inputAmounts.singleEntrySet()) {
+                    inputsJson.put(e.getKey(), e.getValue());
                 }
-
-                if (opt.InputsPerUnitOutput != null && !opt.InputsPerUnitOutput.isEmpty()) {
-                    JSONObject inputsJson = new JSONObject();
-                    for (Entry<String, Float> e : opt.InputsPerUnitOutput.singleEntrySet()) {
-                        inputsJson.put(e.getKey(), e.getValue());
-                    }
-                    optJson.put("InputsPerUnitOutput", inputsJson);
-                }
+                optJson.put(opt.isPerUnitOutput() ? "InputsPerUnitOutput" : "CCMoneyDist", inputsJson);
 
                 if (opt.ifMarketCondsAllFalse != null && !opt.ifMarketCondsAllFalse.isEmpty()) {
                     optJson.put("ifMarketCondsAllFalse", new JSONArray(opt.ifMarketCondsAllFalse));
@@ -235,11 +235,6 @@ public final class IndustryConfigLoader {
                 if (opt.ifMarketCondsAllTrue != null && !opt.ifMarketCondsAllTrue.isEmpty()) {
                     optJson.put("ifMarketCondsAllTrue", new JSONArray(opt.ifMarketCondsAllTrue));
                 }
-
-                optJson.put("scaleWithMarketSize", opt.scaleWithMarketSize);
-                optJson.put("usesWorkers", opt.usesWorkers);
-                optJson.put("checkLegality", opt.checkLegality);
-                optJson.put("activeDuringBuilding", opt.activeDuringBuilding);
 
                 outputMap.put(outputId, optJson);
             }
