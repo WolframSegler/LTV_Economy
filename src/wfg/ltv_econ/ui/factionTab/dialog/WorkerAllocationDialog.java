@@ -266,7 +266,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
                     titleTextField.setLimitByStringWidth(true);
                     content.add(titleTextField).belowLeft(prev, pad);
                     prev = titleTextField;
-                    yCoord += titleTextField.getPosition().getHeight() + pad;
+                    yCoord += titleTextField.getHeight() + pad;
 
                     if (invalidName) {
                         addPara(str("uiTpTxtDuplicateWorkerAllocationPlanName"), gray, pad);
@@ -286,7 +286,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
                     descTextField.setVerticalCursor(true);
                     content.add(descTextField).belowLeft(prev, pad);
                     prev = descTextField;
-                    yCoord += descTextField.getPosition().getHeight() + pad;
+                    yCoord += descTextField.getHeight() + pad;
                 } else {
                     descTextField = null;
                     addPara(selectedPlan.description, pad);
@@ -332,7 +332,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
                     content.add(iterLbl);
                     iterLbl.getPosition().aboveLeft(iterCountSlider, pad);
                     prev = (UIComponentAPI) iterLbl;
-                    yCoord += iterLbl.getPosition().getHeight() + pad;
+                    yCoord += iterLbl.getHeight() + pad;
 
                     yCoord -= 50f;
                     final UIElement flowReset = new UIElement(CONTENT_PANEL_W, 0f);
@@ -348,13 +348,13 @@ public final class WorkerAllocationDialog extends DialogPanel {
                     });
                     content.add(addSegmentBtn).belowLeft(prev, pad);
                     prev = addSegmentBtn;
-                    yCoord += addSegmentBtn.getPosition().getHeight() + pad;
+                    yCoord += addSegmentBtn.getHeight() + pad;
 
                     for (PiecewiseSegment seg : selectedPlan.segments.segments.values()) {
                         final SegmentPanel segPanel = new SegmentPanel(seg, selectedPlan.segments);
                         content.add(segPanel).belowLeft(prev, hpad);
                         prev = segPanel;
-                        yCoord += segPanel.getPosition().getHeight() + hpad;
+                        yCoord += segPanel.getHeight() + hpad;
                     }
 
                     addSectionHeading(str("uiTpTitleWorkerAllocationPlanGoals"), Alignment.MID, opad);
@@ -365,13 +365,13 @@ public final class WorkerAllocationDialog extends DialogPanel {
                     });
                     content.add(addGoalBtn).belowLeft(prev, pad);
                     prev = addGoalBtn;
-                    yCoord += addGoalBtn.getPosition().getHeight() + pad;
+                    yCoord += addGoalBtn.getHeight() + pad;
 
                     for (CustomGoal goal : selectedPlan.goals) {
                         final GoalPanel goalPanel = new GoalPanel(this, goal);
                         content.add(goalPanel).belowLeft(prev, opad);
                         prev = goalPanel;
-                        yCoord += goalPanel.getPosition().getHeight() + opad;
+                        yCoord += goalPanel.getHeight() + opad;
                     }
                 }
 
@@ -380,7 +380,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
                         str("uiBtnTitleSaveWorkerAllocationPlan"), null, null);
                     content.add(savePlanBtn);
                     savePlanBtn.getPosition().inBL(hpad, hpad);
-                    yCoord += savePlanBtn.getPosition().getHeight();
+                    yCoord += savePlanBtn.getHeight();
                     savePlanBtn.onClicked = (btn) -> {
                         try {
                             PlanConfig.map.put(selectedPlan.id, selectedPlan);
@@ -398,7 +398,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
                         str("uiBtnTitleDeleteWorkerAllocationPlan"), null, null);
                     content.add(deletePlanBtn);
                     deletePlanBtn.getPosition().rightOfMid(savePlanBtn, hpad);
-                    yCoord += deletePlanBtn.getPosition().getHeight();
+                    yCoord += deletePlanBtn.getHeight();
                     deletePlanBtn.onClicked = (btn) -> {
                         try {
                             PlanConfig.map.remove(selectedPlan.id);
@@ -419,7 +419,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
                     str("uiBtnTitleRunWorkerAllocationPlan"), null, null);
                 content.add(runPlanBtn);
                 runPlanBtn.getPosition().inBR(hpad, hpad);
-                yCoord += runPlanBtn.getPosition().getHeight();
+                yCoord += runPlanBtn.getHeight();
                 runPlanBtn.onClicked = (btn) -> {
                     try {
                         EconomyEngine.instance().assignPlayerWorkers(selectedPlan);
@@ -477,7 +477,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
                 content.add(lbl).inTL(5f, gap);
             }
             prev = (UIComponentAPI) lbl;
-            yCoord += lbl.getPosition().getHeight() + gap;
+            yCoord += lbl.getHeight() + gap;
             return lbl;
         }
 
@@ -492,7 +492,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
             lbl.autoSizeToWidth(CONTENT_WIDTH);
             content.add(lbl).inTL(5f, 0f);
             prev = (UIComponentAPI) lbl;
-            yCoord += lbl.getPosition().getHeight();
+            yCoord += lbl.getHeight();
             return lbl;
         }
 
@@ -501,7 +501,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
             headLbl.setColor(base);
             headLbl.setAlignment(alignment);
             headLbl.autoSizeToWidth(CONTENT_PANEL_W);
-            final int headLblH = (int) headLbl.getPosition().getHeight() + 3;
+            final int headLblH = (int) headLbl.getHeight() + 3;
             headLbl.getPosition().setSize(CONTENT_PANEL_W, headLblH);
             headLbl.setBackgroundColor(dark);
 
@@ -514,7 +514,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
                 content.add(spacer).inTL(5f, 0f);
             }
             prev = spacer;
-            yCoord += headLbl.getPosition().getHeight() + gap;
+            yCoord += headLbl.getHeight() + gap;
             return headLbl;
         }
     }
@@ -574,7 +574,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
                 add(icon).rightOfMid((UIComponentAPI) title, opad);
             }
 
-            float yStart = opad + title.getPosition().getHeight();
+            float yStart = opad + title.getHeight();
             final float settingTitleH = 20f;
             for (GoalParameter param : goal.getParameters()) {
                 final LabelAPI settingTitle = settings.createLabel(param.name, Fonts.DEFAULT_SMALL);

@@ -395,7 +395,7 @@ public class IndustryTooltips {
 
 			if (!demandList.isEmpty() || hasPostDemandSection) {
 				tp.addSectionHeading(str("industryTooltipDemandHeaderTitle"), color, dark, Alignment.MID, opad);
-				headerHeight = tp.getPrev().getPosition().getHeight();
+				headerHeight = tp.getPrev().getHeight();
 			}
 
 			if (!demandList.isEmpty()) {

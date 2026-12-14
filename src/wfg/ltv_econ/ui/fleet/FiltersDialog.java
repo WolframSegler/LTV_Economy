@@ -73,7 +73,7 @@ public class FiltersDialog extends DockPanel {
         add(modeRadio).inTL(0f, SECT_I_H + LABEL_H + opad);
 
         final LabelAPI minAmountLbl = settings.createLabel(str("uiMinVolumeTxt"), Fonts.INSIGNIA_LARGE);
-        final float lblW = minAmountLbl.getPosition().getWidth();
+        final float lblW = minAmountLbl.getWidth();
         add(minAmountLbl).inTL(0f, SECT_I_H + LABEL_H + BTN_H + opad*3);
         minAmountLbl.getPosition().setSize(lblW, BTN_H);
         final int sliderW = (int) (getWidth() - opad*3 - lblW);

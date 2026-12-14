@@ -53,7 +53,7 @@ public final class UIUtils {
         label.setColor(gray);
         label.autoSizeToWidth(label.computeTextWidth(label.getText()));
         if (height > 0) {
-            label.getPosition().setSize(label.getPosition().getWidth(), height);
+            label.getPosition().setSize(label.getWidth(), height);
         }
 
         label.setHighlightColor(highlight);
@@ -72,7 +72,7 @@ public final class UIUtils {
         
         label.setColor(gray);
         label.autoSizeToWidth(label.computeTextWidth(label.getText()));
-        if (height > 0) label.getPosition().setSize(label.getPosition().getWidth(), height);
+        if (height > 0) label.getPosition().setSize(label.getWidth(), height);
 
         label.setHighlightColor(credits < 0 ? negative : highlight);
         label.highlightLast(valueStr);
@@ -97,7 +97,7 @@ public final class UIUtils {
         label.setColor(gray);
         label.autoSizeToWidth(label.computeTextWidth(label.getText()));
         if (height > 0) {
-            label.getPosition().setSize(label.getPosition().getWidth(), height);
+            label.getPosition().setSize(label.getWidth(), height);
         }
         if (numInd > maxInd) {
             label.setHighlightColor(negative);

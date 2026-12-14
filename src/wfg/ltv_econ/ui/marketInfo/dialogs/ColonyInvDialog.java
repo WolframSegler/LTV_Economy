@@ -90,7 +90,7 @@ public final class ColonyInvDialog extends DialogPanel {
                 label1.setHighlightColor(highlight);
                 final float height = label1.computeTextHeight(label1.getText());
                 add(label1).inTL(0, (sliderH - height) / 2f);
-                setSize(label1.getPosition().getWidth(), sliderH);
+                setSize(label1.getWidth(), sliderH);
 
                 tooltip.builder = (tp, exp) -> {
                     tp.addPara(str("colonyBalanceTpTxt1") + (mMarket.isPlayerOwned() ? str("colonyBalanceTpTxt2") : ""), pad);
@@ -113,8 +113,8 @@ public final class ColonyInvDialog extends DialogPanel {
                 label1.setHighlight(credits);
                 label1.setHighlightColor(highlight);
                 label1.setAlignment(Alignment.LMID);
-                add(label1).setSize(label1.getPosition().getWidth(), sliderH).inTL(0f, 0f);
-                setSize(label1.getPosition().getWidth(), sliderH);
+                add(label1).setSize(label1.getWidth(), sliderH).inTL(0f, 0f);
+                setSize(label1.getWidth(), sliderH);
 
                 tooltip.builder = (tp, exp) -> {
                     tp.addPara(str("playerBalanceTpTxt"), pad);
@@ -139,7 +139,7 @@ public final class ColonyInvDialog extends DialogPanel {
                 label1.setHighlightColor(base);
                 final float height = label1.computeTextHeight(label1.getText());
                 add(label1).inTL(0, (sliderH - height) / 2f);
-                setSize(label1.getPosition().getWidth(), sliderH);
+                setSize(label1.getWidth(), sliderH);
 
                 tooltip.enabled = data == null;
                 tooltip.builder = (tp, exp) -> {

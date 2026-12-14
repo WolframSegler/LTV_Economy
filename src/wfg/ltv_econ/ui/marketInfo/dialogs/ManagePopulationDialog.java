@@ -138,10 +138,10 @@ public final class ManagePopulationDialog extends DialogPanel {
                 label2.setHighlightOnMouseover(true);
                 label2.setAlignment(Alignment.MID);
 
-                final float textH1 = label1.getPosition().getHeight();
+                final float textH1 = label1.getHeight();
 
                 add(label1).inTL(0, 0).setSize(LABEL_W, textH1);
-                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W, label2.getPosition().getHeight());
+                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W, label2.getHeight());
 
                 tooltip.builder = (tp, exp) -> {
                     tp.addPara(str("uiTpTxtRateOfExploitation"), pad);
@@ -167,10 +167,10 @@ public final class ManagePopulationDialog extends DialogPanel {
                 label2.setHighlightOnMouseover(true);
                 label2.setAlignment(Alignment.MID);
 
-                final float textH1 = label1.getPosition().getHeight();
+                final float textH1 = label1.getHeight();
 
                 add(label1).inTL(0, 0).setSize(LABEL_W, textH1);
-                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W, label2.getPosition().getHeight());
+                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W, label2.getHeight());
 
                 tooltip.builder = (tp, exp) -> {
                     tp.addPara(str("uiTpTxtMonthlyWages"), pad);
@@ -197,10 +197,10 @@ public final class ManagePopulationDialog extends DialogPanel {
                 label2.setHighlightOnMouseover(true);
                 label2.setAlignment(Alignment.MID);
 
-                final float textH1 = label1.getPosition().getHeight();
+                final float textH1 = label1.getHeight();
 
                 add(label1).inTL(0, 0).setSize(LABEL_W, textH1);
-                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W, label2.getPosition().getHeight());
+                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W, label2.getHeight());
 
                 tooltip.builder = (tp, exp) -> {
                     tp.addPara(strf("uiTpTxtAvgWage", Strings.C), pad);
@@ -272,10 +272,10 @@ public final class ManagePopulationDialog extends DialogPanel {
                 label2.setHighlight(NumFormat.engNotate(value1));
                 label2.setHighlightColor(highlight);
 
-                final float textH1 = label1.getPosition().getHeight();
+                final float textH1 = label1.getHeight();
 
                 add(label1).inTL(0, 0).setSize(LABEL_W+100, textH1);
-                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W+100, label2.getPosition().getHeight());
+                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W+100, label2.getHeight());
 
                 final SpriteElement workerIcon = new SpriteElement(
                     ICON_S, ICON_S, WORKER_ICON, base, null

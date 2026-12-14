@@ -133,7 +133,7 @@ public final class ColonyPopulationTable extends UIContainer implements HasBackg
             lbl.autoSizeToWidth(width).inBMid(pad);
             lbl.setAlignment(Alignment.MID);
             lbl.setColor(settings.getColor("textNeutralColor")); // standardUIIconColor
-            final float lblH = lbl.getPosition().getHeight();
+            final float lblH = lbl.getHeight();
 
             final float spriteH = Math.max(0f, height - lblH - pad*2);
             final SpriteAPI sprite = settings.getSprite(entity.getCustomEntitySpec().getSpriteName());

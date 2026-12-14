@@ -32,7 +32,6 @@ import rolflectionlib.util.RolfLectionUtil;
 
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.econ.SubmarketAPI;
-import com.fs.starfarer.api.campaign.listeners.DialogCreatorUI;
 import com.fs.starfarer.api.impl.campaign.DebugFlags;
 import com.fs.starfarer.api.ui.ButtonAPI;
 import com.fs.starfarer.api.ui.PositionAPI;
@@ -189,58 +188,19 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
     private static final void replaceIndustryListPanel(UIPanelAPI managementPanel,
         List<UIComponentAPI> managementChildren, UIPanelAPI anchor
     ) {
-        UIPanelAPI industryPanel = null;
-        for (Object child : managementChildren) {
-            if (child instanceof IndustryListPanel) {
-                industryPanel = (UIPanelAPI) child;
+        IndustryListPanel industryPanel = null;
+        for (UIComponentAPI child : managementChildren) {
+            if (child instanceof IndustryListPanel list) {
+                industryPanel = list;
                 break;
             }
         }
         if (industryPanel == null) return;
 
-        // Steal the members for the constructor
-        final int width = (int) industryPanel.getPosition().getWidth();
-        final int height = (int) industryPanel.getPosition().getHeight();
-
-        final LtvIndustryListPanel replacement = new LtvIndustryListPanel(
-            width, height, market, industryPanel
-        );
-
+        final LtvIndustryListPanel replacement = new LtvIndustryListPanel(market, industryPanel);
         replacement.attachTo(managementPanel);
-        NativeUiUtils.anchorPanel(replacement, anchor, AnchorType.BottomLeft, 25);
+        NativeUiUtils.anchorPanel(replacement, anchor, AnchorType.BottomLeft, 20);
 
-        if (LtvIndustryListPanel.mIndOptCtor == null) {
-            // Acquire the popup class from one of the widgets
-            final List<?> widgets = (List<?>) RolfLectionUtil.getMethodAndInvokeDirectly(
-                "getWidgets", industryPanel);
-
-            if (!widgets.isEmpty()) {
-            final Object widget0 = widgets.get(0);
-
-            // Attach the popup;
-            RolfLectionUtil.getMethodAndInvokeDirectly("actionPerformed", widget0,
-                null, null
-            );
-
-            // Now the popup class is a child of:
-            final UIPanelAPI dialogParent = settings.getScreenPanel();
-
-            final UIPanelAPI indOps = (UIPanelAPI) dialogParent.getChildrenCopy2().stream()
-                .filter(child -> child instanceof DialogCreatorUI && child instanceof UIPanelAPI)
-                .findFirst().orElse(null);
-
-            LtvIndustryListPanel.mIndOptCtor = RolfLectionUtil.getConstructor(indOps.getClass(),
-                RolfLectionUtil.getConstructorParamTypesSingleConstructor(indOps.getClass())
-            );
-
-            // Dismiss the indOpsPanel after getting its constructor
-            RolfLectionUtil.getMethodAndInvokeDirectly(
-                "dismiss", indOps, 0
-            );
-            }
-        }
-
-        // No need for the old panel
         managementPanel.removeComponent(industryPanel);
 
         if (settings.isDevMode()) {
@@ -260,7 +220,7 @@ public final class MarketUIReplacer implements CoreTabUIBuilder {
         }
         if (commodityPanel == null) return;
 
-        final int height = (int) commodityPanel.getPosition().getHeight();
+        final int height = (int) commodityPanel.getHeight();
 
         final LtvCommodityPanel replacement = new LtvCommodityPanel(
             LtvCommodityPanel.STANDARD_WIDTH, height, market
