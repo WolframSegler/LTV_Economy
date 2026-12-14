@@ -25,6 +25,7 @@ import rolflectionlib.util.RolfLectionUtil;
 import wfg.ltv_econ.config.EconConfig;
 import wfg.ltv_econ.config.IndustryConfigManager;
 import wfg.ltv_econ.config.IndustryConfigManager.IndustryConfig;
+import wfg.ltv_econ.config.IndustryConfigManager.InputMode;
 import wfg.ltv_econ.config.IndustryConfigManager.OutputConfig;
 import wfg.ltv_econ.constant.EconomyConstants;
 import wfg.ltv_econ.economy.commodity.CommodityCell;
@@ -58,7 +59,7 @@ public final class IndustryIOs {
 
         @Override
         public String toString() {
-            return '{' + "outputVal: " + outputValue + ", inputs: " + inputs + '}';
+            return '{' + "outputVal: " + outputValue + ", inputs: " + inputs.toString() + '}';
         }
     }
 
@@ -107,30 +108,27 @@ public final class IndustryIOs {
     }
 
     /**
-     * @return {@link BaseIO} for this output, as stored in {@code #ioMap}.
+     * @return {@link BaseIO} for this output, as stored in {@code ioMap}.
      */
     private static final BaseIO fillOutputMaps(String occTag, OutputConfig output,
         ArrayMap<String, BaseIO> ioMap
     ) {
-        final boolean useCCMoneyDist = output.CCMoneyDist != null && !output.CCMoneyDist.isEmpty() && !output.isAbstract;
-        final int inputCount = useCCMoneyDist ? output.CCMoneyDist.size() : output.InputsPerUnitOutput.size();
         final String outputID = output.comID;
-
-        final float base = (!output.usesWorkers || output.isAbstract) ? output.baseProd :
+        final float base = !output.usesWorkers ? output.baseProd :
             output.baseProd / EconomyInfo.getWorkersPerUnit(outputID, occTag);
 
-        final BaseIO baseIO = new BaseIO(base, inputCount);
+        final BaseIO baseIO = new BaseIO(base, output.inputAmounts.size());
         final ArrayMap<String, Float> inputMap = baseIO.inputs;
 
-        if (useCCMoneyDist) {
+        if (output.isCCMoneyDist()) {
             final CommoditySpecAPI spec = settings.getCommoditySpec(outputID);
             final float Vcc = spec.getUnmodifiedBasePrice() * EconConfig.getRoCC(occTag);
 
             float totalWeight = 0f;
-            for (float weight : output.CCMoneyDist.values()) totalWeight += weight;
+            for (float weight : output.inputAmounts.values()) totalWeight += weight;
 
             boolean hasAbstractInput = false;
-            for (Map.Entry<String, Float> inputEntry : output.CCMoneyDist.singleEntrySet()) {
+            for (final Map.Entry<String, Float> inputEntry : output.inputAmounts.singleEntrySet()) {
                 final String inputID = inputEntry.getKey();
                 if (inputID.equals(ABSTRACT_COM)) {
                     hasAbstractInput = true;
@@ -146,13 +144,13 @@ public final class IndustryIOs {
             if (hasAbstractInput) {
                 float realUnits = 0f;
                 for (float w : inputMap.values()) realUnits += w;
-                final float abs_weight = output.CCMoneyDist.get(ABSTRACT_COM);
+                final float abs_weight = output.inputAmounts.get(ABSTRACT_COM);
                 final float value = abs_weight * realUnits / (totalWeight - abs_weight);
                 inputMap.put(ABSTRACT_COM, value);
             }
 
         } else {
-            for (Map.Entry<String, Float> demandEntry : output.InputsPerUnitOutput.singleEntrySet()) {
+            for (Map.Entry<String, Float> demandEntry : output.inputAmounts.singleEntrySet()) {
                 final String inputID = demandEntry.getKey();
                 if (inputID.equals(ABSTRACT_COM)) continue;
                 inputMap.put(inputID, demandEntry.getValue() * base);
@@ -224,33 +222,24 @@ public final class IndustryIOs {
         ) > 0.01f;
 
         final ArrayMap<String, Float> inputs = new ArrayMap<>(4);
-            IndustryConfigManager.populateInputs(ind, inputs, scaleWithSize);
+        IndustryConfigManager.populateInputs(ind, inputs, scaleWithSize);
 
-            final ArrayMap<String, Float> CCMoneyDist;
-            if (useWorkers) {
-                CCMoneyDist = new ArrayMap<>(inputs.size());
-                for (Map.Entry<String, ?> entry : inputs.singleEntrySet()) {
-                    CCMoneyDist.put(entry.getKey(), 1f);
-                }
-            } else {
-                CCMoneyDist = null;
-            }
+        final InputMode inputMode = useWorkers ? InputMode.CC_MONEY_DIST : InputMode.PER_UNIT_OUTPUT;
 
-            final ArrayMap<String, Float> InputsPerUnitOutput;
-            if (!useWorkers) {
-                InputsPerUnitOutput = new ArrayMap<>(inputs.size());
-                for (Map.Entry<String, Float> entry : inputs.singleEntrySet()) {
-                    InputsPerUnitOutput.put(entry.getKey(), entry.getValue());
-                }
-            } else {
-                InputsPerUnitOutput = null;
+        final ArrayMap<String, Float> inputAmounts = new ArrayMap<>(inputs.size());
+        if (useWorkers) {
+            for (final String inputId : inputs.keySet()) {
+                inputAmounts.put(inputId, 1f);
             }
+        } else {
+            inputAmounts.putAll(inputs);
+        }
 
         final OutputConfig output = new OutputConfig(
-            outputID, 1, CCMoneyDist,
+            outputID, 1, inputMode, inputAmounts,
             scaleWithSize, useWorkers, false, false,
             Collections.emptyList(), Collections.emptyList(),
-            InputsPerUnitOutput, EconConfig.dynamicWorkerCapPerOutput,
+            EconConfig.dynamicWorkerCapPerOutput,
             IndustryConfigManager.dynamicIndMarketScaleBase, -1, false
         );
         output.dynamic = true;
@@ -290,16 +279,15 @@ public final class IndustryIOs {
             }
         ) > 0.01f;
 
-        
         final float inputValue = IndustryConfigManager.populateInput(ind.getDemand(inputID).getQuantity(), scaleWithSize);
-        final ArrayMap<String, Float> InputsPerUnitOutput = new ArrayMap<>(1);
-        InputsPerUnitOutput.put(inputID, inputValue);
+        final ArrayMap<String, Float> inputAmounts = new ArrayMap<>(1);
+        inputAmounts.put(inputID, inputValue);
 
         final OutputConfig output = new OutputConfig(
-            outputID, 1, null,
+            outputID, 1, InputMode.PER_UNIT_OUTPUT, inputAmounts,
             scaleWithSize, false, true, false,
             Collections.emptyList(), Collections.emptyList(),
-            InputsPerUnitOutput, EconConfig.dynamicWorkerCapPerOutput,
+            EconConfig.dynamicWorkerCapPerOutput,
             IndustryConfigManager.dynamicIndMarketScaleBase, -1, false
         );
         output.dynamic = true;

@@ -35,11 +35,11 @@ public final class FactionAdministrationPanel extends UIContainer implements UIB
         { // SECTION I
         final LabelAPI tradeDiploLbl = settings.createLabel(str("uiTitleTradeDiplo"), Fonts.INSIGNIA_VERY_LARGE);
         add(tradeDiploLbl).inTL(opad, SECTION_I);
-        int lblW = (int) tradeDiploLbl.getPosition().getHeight();
+        int lblW = (int) tradeDiploLbl.getHeight();
 
         final LabelAPI embargoListLbl = settings.createLabel(str("uiTitleEmbargoMenu"), Fonts.INSIGNIA_LARGE);
         add(embargoListLbl).inTL(opad + pad, SECTION_I + lblW + opad);
-        lblW += (int) embargoListLbl.getPosition().getHeight();
+        lblW += (int) embargoListLbl.getHeight();
         
         final FactionSelectionPanel factionEmbargoPanel = new FactionSelectionPanel(
             220, 320 
@@ -50,7 +50,7 @@ public final class FactionAdministrationPanel extends UIContainer implements UIB
         { // SECTION II
         final LabelAPI financePoliciesLbl = settings.createLabel(str("uiTitleFinancialPolicies"), Fonts.INSIGNIA_VERY_LARGE);
         add(financePoliciesLbl).inTL(opad, SECTION_II);
-        final int lblW = (int) financePoliciesLbl.getPosition().getHeight();
+        final int lblW = (int) financePoliciesLbl.getHeight();
 
         final CallbackRunnable<Button> redistributeRun = (btn) -> {
             btn.setChecked(!btn.isChecked());
@@ -91,7 +91,7 @@ public final class FactionAdministrationPanel extends UIContainer implements UIB
         final LabelAPI shipPoliciesLbl = settings.createLabel(
             str("uiTitleShipHangar"), Fonts.INSIGNIA_VERY_LARGE);
         add(shipPoliciesLbl).inTL(opad, SECTION_III);
-        final int lblW = (int) shipPoliciesLbl.getPosition().getHeight();
+        final int lblW = (int) shipPoliciesLbl.getHeight();
 
         final CallbackRunnable<Button> automaticProdRun = (btn) -> {
             btn.setChecked(!btn.isChecked());

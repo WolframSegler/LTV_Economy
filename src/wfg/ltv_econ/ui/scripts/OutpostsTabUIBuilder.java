@@ -72,7 +72,7 @@ public final class OutpostsTabUIBuilder extends AbstractTabButtonInjector {
             .filter(e -> e instanceof UITable).findFirst().get();
         final ButtonAPI anchor = colonyPanel.getChildrenCopy2().stream()
             .filter(e -> e instanceof ButtonAPI).map(e -> (ButtonAPI) e)
-            .filter(e -> e.getPosition().getHeight() == 24f)
+            .filter(e -> e.getHeight() == 24f)
             .findFirst().get();
 
         final int tableH = (int) marketTable.getHeight() + 2;

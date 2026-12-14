@@ -78,7 +78,7 @@ public final class TradeMissionWidget extends UIContainer implements WidgetAPI<T
         add(statusLabel).inTL(opad, opad);
 
         if (mission.smuggling) {
-            final int statusW = (int) statusLabel.getPosition().getWidth();
+            final int statusW = (int) statusLabel.getWidth();
             final SpriteElement smugglingIcon = new SpriteElement(19, 9, SMUGGLING, null, null);
             add(smugglingIcon).inTL(opad + pad + statusW, opad);
         }
@@ -111,7 +111,7 @@ public final class TradeMissionWidget extends UIContainer implements WidgetAPI<T
         final SpriteElement destArrow = new SpriteElement(arrowS, arrowS, ARROW, null, null);
         srcLbl.setColor(mission.src.getFaction().getBaseUIColor());
         destLbl.setColor(mission.dest.getFaction().getBaseUIColor());
-        final float srcLblW = srcLbl.getPosition().getWidth();
+        final float srcLblW = srcLbl.getWidth();
         add(srcLbl).inTL(opad, GAP_TOP_1);
         add(destLbl).inTL(opad + srcLblW + pad*2 + nameGap, GAP_TOP_1);
         add(destArrow).inTL(opad + srcLblW + pad + (nameGap - arrowS) / 2, GAP_TOP_1);

@@ -13,28 +13,20 @@ import com.fs.starfarer.api.ui.UIComponentAPI;
 import wfg.ltv_econ.ui.fleet.TradeMissionsDialog;
 import wfg.ltv_econ.ui.marketInfo.dialogs.ColonyInvDialog;
 import wfg.native_ui.ui.component.GlowComp.GlowType;
-import wfg.native_ui.ui.widget.Button;
+import wfg.native_ui.ui.container.DockPanel;
 import wfg.native_ui.ui.widget.DockButton;
 import wfg.native_ui.ui.visual.AbstractSpriteElement.SpriteElement;
-import wfg.native_ui.ui.functional.CallbackRunnable;
 import wfg.native_ui.util.NativeUiUtils;
 import wfg.native_ui.util.NativeUiUtils.AnchorType;
 
-public final class ColonyStockpilesButton extends DockButton<TradeMissionsDialog> {
+public final class ColonyStockpilesButton extends DockButton<DockPanel> {
     private static final SpriteAPI ICON = settings.getSprite("icons", "stockpiles_button");
 
     public ColonyStockpilesButton(int width, int height, MarketAPI market, UIComponentAPI tpAnchor) {
-        super(width, height, null, null, () -> new TradeMissionsDialog(market, true));
+        super(width, height, null, null, () -> {
+            return NativeUiUtils.isCtrlDown() ? new TradeMissionsDialog(market, true) : new ColonyInvDialog(market);
+        });
 
-        final CallbackRunnable<Button> dockRun = onClicked;
-        onClicked = (btn) -> {
-            if (NativeUiUtils.isCtrlDown()) {
-                dockRun.run(btn);
-            } else {
-                final ColonyInvDialog dialogPanel = new ColonyInvDialog(market);
-                dialogPanel.show(0.3f, 0.3f);
-            }
-        };
         setShortcut(Keyboard.KEY_3);
         setAppendShortcutToText(false);
         bgAlpha = 0f;

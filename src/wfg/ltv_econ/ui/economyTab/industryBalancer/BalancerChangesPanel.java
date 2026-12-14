@@ -16,6 +16,7 @@ import com.fs.starfarer.api.ui.Fonts;
 import com.fs.starfarer.api.ui.UIComponentAPI;
 
 import wfg.ltv_econ.economy.planning.IndustryBalancer.BalancerState;
+import wfg.ltv_econ.economy.planning.IndustryBalancer.ChangeType;
 import wfg.ltv_econ.economy.planning.IndustryBalancer.IndustryChange;
 import wfg.ltv_econ.ui.outpostsTab.ColonyPopulationTable;
 import wfg.native_ui.internal.ui.core.UIContainer;
@@ -100,7 +101,14 @@ public final class BalancerChangesPanel extends UIContainer implements UIBuildab
                 .cell(spriteRenderer, CellAlg.MID, changeIdx, null)
                 .cell(actionStr, CellAlg.MID, actionStr, actionColor)
                 .cell(colonyPanel, CellAlg.MID, market.getName(), null)
-                .styler(row -> row.tooltip.codexID = CodexDataV2.getIndustryEntryId(change.targetIndustryId()))
+                .styler(row -> {
+                    final String indId = change.type() == ChangeType.REMOVED ? change.sourceIndustryId() : change.targetIndustryId();
+                    row.tooltip.codexID = CodexDataV2.getIndustryEntryId(indId);
+                    row.tooltip.builder = (tp, expanded) -> {
+                        final IndustrySpecAPI spec = settings.getIndustrySpec(indId);
+                        tp.addTitle(spec.getName(), base);
+                    };
+                })
             );
         }
 

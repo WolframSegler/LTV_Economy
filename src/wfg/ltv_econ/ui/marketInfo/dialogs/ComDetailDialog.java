@@ -194,7 +194,7 @@ public final class ComDetailDialog extends DialogPanel implements HasInputSnapsh
         final LabelAPI head = settings.createLabel(mCom.getName(), Fonts.ORBITRON_12);
         head.setColor(base);
         head.setAlignment(Alignment.MID);
-        final int headLblH = (int) head.getPosition().getHeight() + 3;
+        final int headLblH = (int) head.getHeight() + 3;
         head.getPosition().setSize(SECT1_WIDTH, headLblH);
         head.setBackgroundColor(dark);
         section.add(head).inTL(0f, 0f);

@@ -159,7 +159,7 @@ public final class AssignWorkersDialog extends DialogPanel {
             importing ? "---" : str("uiTableProductionTitle"), color, dark, sectionHeadW);
         supplySection.add(supplyHead).inTL(0f, 0f);
 
-        final float startY = supplyHead.getPosition().getHeight() + hpad;
+        final float startY = supplyHead.getHeight() + hpad;
         final float supplyBottom = layoutSectionRows(supplySection, supplyList, startY);
         supplySection.setHeight(supplyBottom);
         supplySection.attachTo(panel).inTL(hpad, 0);
@@ -178,7 +178,7 @@ public final class AssignWorkersDialog extends DialogPanel {
         final LabelAPI head = settings.createLabel(text, Fonts.ORBITRON_12);
         head.setColor(color);
         head.setAlignment(Alignment.MID);
-        final int headLblH = (int) head.getPosition().getHeight() + 3;
+        final int headLblH = (int) head.getHeight() + 3;
         head.getPosition().setSize(width, headLblH);
         head.setBackgroundColor(dark);
         return head;

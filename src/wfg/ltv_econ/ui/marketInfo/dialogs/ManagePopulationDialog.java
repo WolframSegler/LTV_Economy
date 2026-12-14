@@ -2,6 +2,7 @@ package wfg.ltv_econ.ui.marketInfo.dialogs;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.apache.log4j.Logger;
 import org.lwjgl.input.Keyboard;
@@ -35,17 +36,19 @@ import wfg.ltv_econ.ui.marketInfo.population.CohesionPair;
 import wfg.ltv_econ.ui.marketInfo.population.ConsciousnessPair;
 import wfg.ltv_econ.ui.marketInfo.population.HappinessPair;
 import wfg.ltv_econ.ui.marketInfo.population.HealthPair;
+import wfg.native_ui.internal.ui.Side;
 import wfg.native_ui.internal.ui.core.UIContainer;
+import wfg.native_ui.ui.Attachments;
 import wfg.native_ui.ui.ComponentFactory;
 import wfg.native_ui.ui.component.InteractionComp;
 import wfg.native_ui.ui.component.NativeComponents;
 import wfg.native_ui.ui.component.GlowComp.GlowType;
 import wfg.native_ui.ui.functional.ClickHandler;
-import wfg.native_ui.ui.dialog.DialogPanel;
 import wfg.native_ui.ui.widget.Button;
 import wfg.native_ui.ui.widget.Button.CutStyle;
 import wfg.native_ui.ui.visual.PieChart;
 import wfg.native_ui.ui.visual.PieChart.PieSlice;
+import wfg.native_ui.ui.container.DockPanel;
 import wfg.native_ui.ui.container.ScrollPanel;
 import wfg.native_ui.ui.container.ScrollPanel.ScrollType;
 import wfg.native_ui.ui.core.UIContainerAPI;
@@ -59,7 +62,7 @@ import wfg.native_ui.util.NumFormat;
 import wfg.native_ui.util.NativeUiUtils;
 import wfg.native_ui.util.NativeUiUtils.AnchorType;
 
-public final class ManagePopulationDialog extends DialogPanel {
+public final class ManagePopulationDialog extends DockPanel {
     private static final Logger log = Global.getLogger(ManagePopulationDialog.class);
     private static final SpriteAPI WORKER_ICON = settings.getSprite("ui", "three_workers");
     private static final Color negativeColor = new Color(210, 115, 90);
@@ -71,22 +74,19 @@ public final class ManagePopulationDialog extends DialogPanel {
 
     public static boolean showPolicies = true;
 
-    private final MarketAPI m_market;
+    private final MarketAPI mMarket;
 
-    public Slider exploitationSlider = null;
+    private Slider exploitationSlider = null;
     private float sliderValue = 0f;
 
     private MarketPolicy selectedPolicy = null;
     private UIContainerAPI selectedPolicyCont = null;
     
     public ManagePopulationDialog(MarketAPI market) {
-        super(PANEL_W, PANEL_H, null, null, str("uiDismiss"));
-        getButton(0).setShortcutAndAppendToText(Keyboard.KEY_4);
+        super(Attachments.getCoreUI(), PANEL_W, PANEL_H, Side.TOP, 8);
 
-        m_market = market;
-
-        mHolo.borderAlpha = 0.8f;
-        backgroundDimAmount = 0.2f;
+        mMarket = market;
+        mBgAlpha = 0.9f;
 
         buildUI();
     }
@@ -94,14 +94,14 @@ public final class ManagePopulationDialog extends DialogPanel {
     @Override
     public void buildUI() {
         final EconomyEngine engine = EconomyEngine.instance();
-        final MarketPopulationData data = engine.getMarketPopulationData(m_market.getId());
-        final WorkerPool cond = WorkerPoolRegistry.get(m_market);
+        final MarketPopulationData data = engine.getMarketPopulationData(mMarket.getId());
+        final WorkerPool cond = WorkerPoolRegistry.get(mMarket);
 
         final int SECT_I_H = 30;
         final int SECT_II_H = 160;
         final int SECT_III_H = 245;
 
-        final Color baseColor = m_market.getFaction().getBaseUIColor();
+        final Color baseColor = mMarket.getFaction().getBaseUIColor();
         final int LABEL_W = 140;
         final int LABEL_H = 35;
         final int sliderH = 32;
@@ -138,10 +138,10 @@ public final class ManagePopulationDialog extends DialogPanel {
                 label2.setHighlightOnMouseover(true);
                 label2.setAlignment(Alignment.MID);
 
-                final float textH1 = label1.getPosition().getHeight();
+                final float textH1 = label1.getHeight();
 
                 add(label1).inTL(0, 0).setSize(LABEL_W, textH1);
-                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W, label2.getPosition().getHeight());
+                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W, label2.getHeight());
 
                 tooltip.builder = (tp, exp) -> {
                     tp.addPara(str("uiTpTxtRateOfExploitation"), pad);
@@ -155,7 +155,7 @@ public final class ManagePopulationDialog extends DialogPanel {
         final TextWrapper wagesLabel = new TextWrapper(LABEL_W, LABEL_H) {
             public void buildUI() {
                 final String txt = str("uiTitleMonthlyWages");
-                final String valueTxt = NumFormat.formatCredit((int)(engine.mInfo.getDailyWages(m_market)*MONTH));
+                final String valueTxt = NumFormat.formatCredit((int)(engine.mInfo.getDailyWages(mMarket)*MONTH));
 
                 label1 = settings.createLabel(txt, Fonts.ORBITRON_12);
                 label1.setColor(baseColor);
@@ -167,10 +167,10 @@ public final class ManagePopulationDialog extends DialogPanel {
                 label2.setHighlightOnMouseover(true);
                 label2.setAlignment(Alignment.MID);
 
-                final float textH1 = label1.getPosition().getHeight();
+                final float textH1 = label1.getHeight();
 
                 add(label1).inTL(0, 0).setSize(LABEL_W, textH1);
-                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W, label2.getPosition().getHeight());
+                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W, label2.getHeight());
 
                 tooltip.builder = (tp, exp) -> {
                     tp.addPara(str("uiTpTxtMonthlyWages"), pad);
@@ -197,10 +197,10 @@ public final class ManagePopulationDialog extends DialogPanel {
                 label2.setHighlightOnMouseover(true);
                 label2.setAlignment(Alignment.MID);
 
-                final float textH1 = label1.getPosition().getHeight();
+                final float textH1 = label1.getHeight();
 
                 add(label1).inTL(0, 0).setSize(LABEL_W, textH1);
-                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W, label2.getPosition().getHeight());
+                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W, label2.getHeight());
 
                 tooltip.builder = (tp, exp) -> {
                     tp.addPara(strf("uiTpTxtAvgWage", Strings.C), pad);
@@ -237,7 +237,7 @@ public final class ManagePopulationDialog extends DialogPanel {
             );
 
             wagesLabel.label2.setText(
-                NumFormat.formatCredit((int)(engine.mInfo.getDailyWages(m_market)*30))
+                NumFormat.formatCredit((int)(engine.mInfo.getDailyWages(mMarket)*30))
             );
 
             avgWageLabel.label2.setText(
@@ -272,10 +272,10 @@ public final class ManagePopulationDialog extends DialogPanel {
                 label2.setHighlight(NumFormat.engNotate(value1));
                 label2.setHighlightColor(highlight);
 
-                final float textH1 = label1.getPosition().getHeight();
+                final float textH1 = label1.getHeight();
 
                 add(label1).inTL(0, 0).setSize(LABEL_W+100, textH1);
-                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W+100, label2.getPosition().getHeight());
+                add(label2).inTL(0, textH1 + pad).setSize(LABEL_W+100, label2.getHeight());
 
                 final SpriteElement workerIcon = new SpriteElement(
                     ICON_S, ICON_S, WORKER_ICON, base, null
@@ -337,9 +337,10 @@ public final class ManagePopulationDialog extends DialogPanel {
                     opad, SECT_III_H + subtitleH + opad*2 + policyHeight
                 );
 
+                final AtomicReference<CallbackRunnable<Button>> activateRunRef = new AtomicReference<>();
                 final CallbackRunnable<Button> activateRun = (btn) -> {
                     if (!policy.isActive(data)) policy.activate(data);
-                    m_market.getSubmarket(SubmarketsID.STOCKPILES).getPlugin().updateCargoPrePlayerInteraction();
+                    mMarket.getSubmarket(SubmarketsID.STOCKPILES).getPlugin().updateCargoPrePlayerInteraction();
 
                     try {
                         settings.loadTexture(policy.spec.posterPath);
@@ -358,8 +359,9 @@ public final class ManagePopulationDialog extends DialogPanel {
                     );
 
                     source.getParent().removeComponent(source);
-                    buildSelectedPosterMenu(selectedPolicyCont, policy, data, this);
+                    buildSelectedPosterMenu(selectedPolicyCont, policy, data, activateRunRef.get());
                 };
+                activateRunRef.set(activateRun);
 
                 buildSelectedPosterMenu(selectedPolicyCont, policy, data, activateRun);
             };
@@ -420,7 +422,7 @@ public final class ManagePopulationDialog extends DialogPanel {
         activateButton.setCutStyle(CutStyle.TL_BR);
         activateButton.bgAlpha = 1f;
         activateButton.setShortcutAndAppendToText(Keyboard.KEY_G);
-        final long marketCredits = EconomyEngine.instance().getCredits(m_market.getId());
+        final long marketCredits = EconomyEngine.instance().getCredits(mMarket.getId());
         final boolean hasSufficientCredits = Math.max(0, marketCredits) >= policy.spec.cost;
 
         final boolean cantActivate = !policy.isAvailable(data) || !hasSufficientCredits;

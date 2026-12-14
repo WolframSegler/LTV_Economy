@@ -9,12 +9,12 @@
 [ui] [atomic prefixes] Subject [Variant]
 ```
 1. **`ui`** - present only when the value is inserted directly into the UI. Omitted for registry entries, data bindings, ledger constants, and other non-UI consumers.
-2. **Atomic prefixes** — rigid hierarchy (see table). A capital letter marks the start of a new atomic prefix. A key is allowed to have no atomic prefix.
-3. **Subject / domain** — camelCase free text naming what the string is about.
-4. **Variant** — optional trailing marker: digit (`1`, `2`) or short tag (`Short`, `Lowercase`, `WithValue`).
+2. **Atomic prefixes** - rigid hierarchy (see table). A capital letter marks the start of a new atomic prefix. A key is allowed to have no atomic prefix.
+3. **Subject / domain** - camelCase free text naming what the string is about.
+4. **Variant** - optional trailing marker: digit (`1`, `2`) or short tag (`Short`, `Lowercase`, `WithValue`).
 
 ## Atomic prefix hierarchy
-Ordered, left to right. A key may skip layers but may not reorder them.
+A key may skip layers but may not reorder them.
 
 | # | Prefix | Layer |
 |---|--------|-------|
@@ -36,4 +36,3 @@ Ordered, left to right. A key may skip layers but may not reorder them.
 - `uiDialogBtnTitleTradeMissionDispatch` -> `ui` + `Dialog` + `Btn` + `Title` + subject
 - `uiTpTitleOwnedHulls1` -> `ui` + `Tp` + `Title` + subject + variant
 - `suspicionLevel0Txt` -> subject + variant (non-UI, no `ui` prefix)
-- `FACTION_FLEET_MAINTENANCE_DESC` -> legacy constant

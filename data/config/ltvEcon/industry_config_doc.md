@@ -39,7 +39,7 @@ Documentation of `industry_config.json` Fields
    * Output quantity = `entry` × `baseProd` × `marketScaleBase`^(market_size - 3) (if `scaleWithMarketSize = true`).
    * Consumption requirements from `InputsPerUnitOutput` are scaled accordingly.
    * Inputs are scaled with modifiers from outputs if the output is not abstract.
-   * The existence of both CCMoneyDist and InputsPerUnitOutput lead to undefined behavior.
+   * The existence of both CCMoneyDist and InputsPerUnitOutput lead to an error.
 
 3. **Abstract outputs** (`isAbstract = true`):
 

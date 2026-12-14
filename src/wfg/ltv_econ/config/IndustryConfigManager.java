@@ -106,18 +106,21 @@ public final class IndustryConfigManager {
         }
     }
 
-    public static class OutputConfig {
+    public static enum InputMode { PER_UNIT_OUTPUT, CC_MONEY_DIST };
+
+    public static final class OutputConfig {
         public final String comID;
         public final float baseProd;
         public final long target;
         public final float workerAssignableLimit;
         public final float marketScaleBase;
 
-        public final ArrayMap<String, Float> CCMoneyDist; // Determines the share of money spent on each input.
-        public final ArrayMap<String, Float> InputsPerUnitOutput;
+        /** How to interpret {@link #inputAmounts}. */
+        public final InputMode inputMode;
+        public final ArrayMap<String, Float> inputAmounts;
 
-        public List<String> ifMarketCondsAllFalse;
-        public List<String> ifMarketCondsAllTrue;
+        public final List<String> ifMarketCondsAllFalse;
+        public final List<String> ifMarketCondsAllTrue;
 
         public final boolean scaleWithMarketSize; // Base size where no scaling happens is 3.
         public final boolean usesWorkers;
@@ -130,16 +133,16 @@ public final class IndustryConfigManager {
         public boolean dynamic = false;
 
         public OutputConfig(
-            String comID, float baseProd, ArrayMap<String, Float> CCMoneyDist, boolean scaleWithMarketSize,
+            String comID, float baseProd, InputMode inputMode, ArrayMap<String, Float> inputAmounts, boolean scaleWithMarketSize,
             boolean usesWorkers, boolean isAbstract, boolean checkLegality, List<String> ifMarketCondsAllFalse,
-            List<String> ifMarketCondsAllTrue, ArrayMap<String, Float> InputsPerUnitOutput, float workerAssignableLimit,
-            float marketScaleBase, long target, boolean activeDuringBuilding
+            List<String> ifMarketCondsAllTrue, float workerAssignableLimit, float marketScaleBase, long target,
+            boolean activeDuringBuilding
         ) {
             this.comID = comID;
             this.baseProd = baseProd;
             this.target = target;
-            this.CCMoneyDist = CCMoneyDist;
-            this.InputsPerUnitOutput = InputsPerUnitOutput;
+            this.inputMode = inputMode;
+            this.inputAmounts = inputAmounts;
             this.ifMarketCondsAllFalse = ifMarketCondsAllFalse;
             this.ifMarketCondsAllTrue = ifMarketCondsAllTrue;
             this.scaleWithMarketSize = scaleWithMarketSize;
@@ -158,15 +161,12 @@ public final class IndustryConfigManager {
             this.comID = other.comID;
             this.baseProd = other.baseProd;
             this.target = other.target;
-
-            this.CCMoneyDist = (other.CCMoneyDist == null) ? null : new ArrayMap<>(other.CCMoneyDist);
-            this.InputsPerUnitOutput = (other.InputsPerUnitOutput == null) ? null : new ArrayMap<>(other.InputsPerUnitOutput);
-
-            this.ifMarketCondsAllFalse = (other.ifMarketCondsAllFalse == null)
-                ? null : new ArrayList<>(other.ifMarketCondsAllFalse);
-            this.ifMarketCondsAllTrue = (other.ifMarketCondsAllTrue == null)
-                ? null : new ArrayList<>(other.ifMarketCondsAllTrue);
-
+            this.inputMode = other.inputMode;
+            this.inputAmounts = new ArrayMap<>(other.inputAmounts);
+            this.ifMarketCondsAllFalse = (other.ifMarketCondsAllFalse == null) ?
+                null : new ArrayList<>(other.ifMarketCondsAllFalse);
+            this.ifMarketCondsAllTrue = (other.ifMarketCondsAllTrue == null) ?
+                null : new ArrayList<>(other.ifMarketCondsAllTrue);
             this.scaleWithMarketSize = other.scaleWithMarketSize;
             this.usesWorkers = other.usesWorkers;
             this.workerAssignableLimit = other.workerAssignableLimit;
@@ -176,13 +176,16 @@ public final class IndustryConfigManager {
             this.activeDuringBuilding = other.activeDuringBuilding;
         }
 
+        public final boolean isPerUnitOutput() { return inputMode == InputMode.PER_UNIT_OUTPUT; }
+        public final boolean isCCMoneyDist() { return inputMode == InputMode.CC_MONEY_DIST; }
+
         @Override
         public final String toString() {
-            return '{' +  " ,\n" +
+            return '{' + " ,\n" +
                 "baseProd=" + baseProd + " ,\n" +
                 "target=" + target + " ,\n" +
-                "CCMoneyDist=" + CCMoneyDist + " ,\n" +
-                "ConsumptionMap=" + InputsPerUnitOutput + " ,\n" +
+                "inputMode=" + inputMode.toString() + " ,\n" +
+                "inputAmounts=" + inputAmounts + " ,\n" +
                 "ifMarketCondsAllFalse=" + ifMarketCondsAllFalse + " ,\n" +
                 "ifMarketCondsAllTrue=" + ifMarketCondsAllTrue + " ,\n" +
                 "scaleWithMarketSize=" + scaleWithMarketSize + " ,\n" +
@@ -323,7 +326,7 @@ public final class IndustryConfigManager {
      * for those lacking one, merges them into the main configuration map, and writes
      * the updated dynamic configuration map to disk.
      * <p>
-     * This ensures that all industries — including modded ones — have valid configuration
+     * This ensures that all industries, including modded ones, have valid configuration
      * entries, even if no explicit config was provided.
      * </p>
      */
@@ -448,50 +451,45 @@ public final class IndustryConfigManager {
                         if (scaleWithSize) scaleWithMarketSize.add(abstractOutput);
                     }
                 }
-    
+
                 // In vanilla, each output uses each input
                 final ArrayMap<String, Float> inputs = new ArrayMap<>(4);
                 populateInputs(ind1, inputs, !scaleWithMarketSize.isEmpty());
 
-                final ArrayMap<String, Float> CCMoneyDist;
-                if (usesWorkers) {
-                    CCMoneyDist = new ArrayMap<>(inputs.size());
-                    for (Entry<String, ?> entry : inputs.singleEntrySet()) {
-                        CCMoneyDist.put(entry.getKey(), 1f);
-                    }
-                } else { CCMoneyDist = null; }
+                final InputMode inputMode = usesWorkers ? InputMode.CC_MONEY_DIST : InputMode.PER_UNIT_OUTPUT;
+                final ArrayMap<String, Float> inputAmounts = new ArrayMap<>(inputs.size());
 
-                final ArrayMap<String, Float> InputsPerUnitOutput;
-                if (!usesWorkers) {
-                    InputsPerUnitOutput = new ArrayMap<>(inputs.size());
-                    for (Entry<String, Float> entry : inputs.singleEntrySet()) {
-                        InputsPerUnitOutput.put(entry.getKey(), entry.getValue());
+                if (usesWorkers) {
+                    for (final String inputId : inputs.keySet()) {
+                        inputAmounts.put(inputId, 1f);
                     }
-                } else { InputsPerUnitOutput = null; }
-    
+                } else {
+                    inputAmounts.putAll(inputs);
+                }
+
                 final Consumer<String> addOutput = (outputID) -> {
                     final boolean isIllegal = illegalOutputs.contains(outputID);
                     final boolean isAbstract = !EconomyConstants.econCommodityIDs.contains(outputID);
-    
+
                     final OutputConfig optCom = new OutputConfig(
-                        outputID, 1, CCMoneyDist,
+                        outputID, 1, inputMode, inputAmounts,
                         scaleWithMarketSize.contains(outputID),
                         usesWorkers, isAbstract, isIllegal,
                         Collections.emptyList(), Collections.emptyList(),
-                        InputsPerUnitOutput, EconConfig.dynamicWorkerCapPerOutput,
+                        EconConfig.dynamicWorkerCapPerOutput,
                         dynamicIndMarketScaleBase, -1, false
                     );
                     configOutputs.put(outputID, optCom);
                 };
-    
+
                 outputs.forEach(addOutput);
                 illegalOutputs.forEach(addOutput);
-    
+
                 final IndustryConfig config = new IndustryConfig(
                     indID, usesWorkers, configOutputs, EconomyConfigLoader.AVERAGE_OCC_TAG, false
                 );
                 config.dynamic = true;
-    
+
                 dynamic_config.put(indID, config);
 
             } else {

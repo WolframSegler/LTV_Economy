@@ -62,7 +62,7 @@ public final class LtvCommodityPanel extends UIContainer implements HasBackgroun
         headerLbl.setAlignment(Alignment.MID);
         headerLbl.setColor(base);
         headerLbl.autoSizeToWidth(getWidth());
-        final int headerH = (int) headerLbl.getPosition().getHeight() + 3;
+        final int headerH = (int) headerLbl.getHeight() + 3;
         headerLbl.getPosition().setSize(getWidth(), headerH);
         add(headerLbl).inTL(0f, 0f);
 
