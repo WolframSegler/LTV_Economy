@@ -1,6 +1,8 @@
 Version 0.5.2-beta | SAVE COMPATIBLE
 - Added tooltip to industry balancer changes table rows.
 - Fixed crashes caused by dynamic config generation and industry config initialization.
+- Improvements to the industry list inside the colony menu.
+- Converted the stockpiles and population dialog into dock panels.
 
 Version 0.5.1-beta | SAVE COMPATIBLE
 - Fixed commodity detail dialog importers button placement.

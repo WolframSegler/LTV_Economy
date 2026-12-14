@@ -9,26 +9,22 @@ import org.lwjgl.input.Keyboard;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.ui.UIComponentAPI;
-import com.fs.starfarer.api.ui.UIPanelAPI;
 
 import wfg.ltv_econ.economy.engine.EconomyEngine;
 import wfg.ltv_econ.ui.marketInfo.dialogs.ManagePopulationDialog;
 import wfg.native_ui.ui.component.GlowComp.GlowType;
-import wfg.native_ui.ui.widget.Button;
+import wfg.native_ui.ui.container.DockPanel;
+import wfg.native_ui.ui.widget.DockButton;
 import wfg.native_ui.ui.visual.AbstractSpriteElement.SpriteElement;
 import wfg.native_ui.util.NativeUiUtils;
 import wfg.native_ui.util.NativeUiUtils.AnchorType;
 
-public final class ManagePopButton extends Button {
+public final class ManagePopButton extends DockButton<DockPanel> {
     private static final SpriteAPI ICON = settings.getSprite("icons", "management_button");
 
     public ManagePopButton(int width, int height, MarketAPI market, UIComponentAPI tpAnchor) {
-        super(width, height, null, null, null);
-        onClicked = (btn) -> {
-            final ManagePopulationDialog dialogPanel = new ManagePopulationDialog(market);
-            dialogPanel.show(0.3f, 0.3f);
-        };
-        setQuickMode(true);
+        super(width, height, null, null, () -> new ManagePopulationDialog(market));
+
         setShortcut(Keyboard.KEY_4);
         setAppendShortcutToText(false);
         setShowTooltipWhileInactive(true);

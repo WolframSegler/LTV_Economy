@@ -111,7 +111,7 @@ public final class ColonyPopulationTable extends UIContainer implements HasBackg
                 .cell(consciousnessPair, CellAlg.LEFTOPAD, data.getClassConsciousness(), null)
                 .cell(NumFormat.formatCredit(credits), CellAlg.MID, credits, creditColor)
                 .cell(employment + "%", CellAlg.MID, employment, null)
-                .onClicked((row, isLeftClick) -> new ManagePopulationDialog(market).show(0.3f, 0.3f))
+                .onClicked((row, isLeftClick) -> new ManagePopulationDialog(market).open())
             );
         }
 

@@ -108,7 +108,7 @@ public final class IncomeBreakdownDialog extends DockPanel {
         ));
     }
 
-    public final void incomeBreakdownUI(final TooltipMakerAPI tp) {
+    private final void incomeBreakdownUI(final TooltipMakerAPI tp) {
         final MarketLedger ledger = MarketFinanceRegistry.instance().getLedger(market);
         final EconomyEngine engine = EconomyEngine.instance();
         final MarketPopulationData data = engine.getMarketPopulationData(market.getId());

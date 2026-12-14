@@ -6,8 +6,6 @@ import static wfg.native_ui.util.UIConstants.*;
 
 import java.awt.Color;
 
-import org.lwjgl.input.Keyboard;
-
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.econ.CommoditySpecAPI;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
@@ -25,7 +23,9 @@ import wfg.ltv_econ.economy.commodity.CommodityCell;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
 import wfg.ltv_econ.economy.market.MarketPopulationData;
 import wfg.ltv_econ.economy.registry.MarketFinanceRegistry;
-import wfg.ltv_econ.ui.marketInfo.LtvIndustryListPanel;
+import wfg.native_ui.internal.ui.Side;
+import wfg.native_ui.ui.Attachments;
+import wfg.native_ui.ui.container.DockPanel;
 import wfg.native_ui.ui.dialog.DialogPanel;
 import wfg.native_ui.ui.widget.Button;
 import wfg.native_ui.ui.widget.Button.CutStyle;
@@ -41,21 +41,18 @@ import wfg.native_ui.util.NumFormat;
 import wfg.native_ui.util.NativeUiUtils;
 import wfg.native_ui.util.NativeUiUtils.AnchorType;
 
-public final class ColonyInvDialog extends DialogPanel {
-
-    public static final int PANEL_W = 950;
-    public static final int PANEL_H = 650;
+public final class ColonyInvDialog extends DockPanel {
+    private static final int PANEL_W = 950;
+    private static final int PANEL_H = 650;
 
     private final MarketAPI mMarket;
 
     public ColonyInvDialog(MarketAPI market) {
-        super(PANEL_W, PANEL_H, null, null, str("uiDismiss"));
-        getButton(0).setShortcutAndAppendToText(Keyboard.KEY_3);
+        super(Attachments.getCoreUI(), PANEL_W, PANEL_H, Side.TOP, 8);
 
         mMarket = market;
 
-        backgroundDimAmount = 0.2f;
-        mHolo.borderAlpha = 0.8f;
+        mBgAlpha = 0.9f;
 
         buildUI();
     }
@@ -340,14 +337,7 @@ public final class ColonyInvDialog extends DialogPanel {
         table.sortRows(2);
     }
 
-    @Override
-    public void dismiss(int option) {
-        super.dismiss(option);
-
-        LtvIndustryListPanel.refreshPanel();
-    }
-
-    public static class SetNotExportableStockDialog extends DialogPanel {
+    private static final class SetNotExportableStockDialog extends DialogPanel {
         private final Slider slider;
         private final CommodityCell cell;
 
