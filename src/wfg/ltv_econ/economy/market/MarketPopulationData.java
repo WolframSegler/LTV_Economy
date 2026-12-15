@@ -25,6 +25,7 @@ import wfg.ltv_econ.economy.commodity.CommodityCell;
 import wfg.ltv_econ.economy.commodity.CommodityDomain;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
 import wfg.ltv_econ.economy.registry.MarketFinanceRegistry;
+import wfg.ltv_econ.economy.registry.WorkerPoolRegistry;
 import wfg.ltv_econ.intel.market.events.MarketEvent;
 import wfg.ltv_econ.intel.market.policies.MarketPolicy;
 import wfg.native_ui.util.Arithmetic;
@@ -53,6 +54,8 @@ public final class MarketPopulationData implements Serializable, MarketImmigrati
     private float popHappiness = BASELINE_VALUE;
     private float popSocialCohesion = BASELINE_VALUE;
     private float popClassConsciousness = 0f;
+
+    public boolean withdrewCreditsThisMonth = false;
 
     private final ArrayList<MarketPolicy> policies = new ArrayList<>();
     private final ArrayList<MarketEvent> events = new ArrayList<>();
@@ -138,8 +141,6 @@ public final class MarketPopulationData implements Serializable, MarketImmigrati
         advance(1);
     }
 
-    public boolean withdrewCreditsThisMonth = false;
-
     public final void endMonth() {
         withdrewCreditsThisMonth = false;
     }
@@ -191,22 +192,25 @@ public final class MarketPopulationData implements Serializable, MarketImmigrati
             fulfillmentRatio < 0.1 ? -0.2f :
             fulfillmentRatio < 0.4 ? -0.1f :
             fulfillmentRatio < 0.7 ? -0.05f : 0;
+        final float employmentRatio = 1f - WorkerPoolRegistry.get(market).getFreeWorkerRatio();
 
         healthDelta.modifyFlat("food_organic_deficit", modifier, str("marketPopDataFoodOrganicsDeficitTxt"));
 
         healthDelta.modifyFlat("hazard", (1f - market.getHazardValue()) * 0.16f, str("marketPopDataHazardTxt"));
 
-        healthDelta.modifyFlat("wage", (EconConfig.LPV_month / RoSV - 1f) * 0.08f, str("wagesTitle"));
+        healthDelta.modifyFlat("wage", (EconConfig.LPV_month / RoSV - 1f) * employmentRatio * 0.08f, str("wagesTitle"));
     }
 
     private final void updateHappinessDelta() {
+        final float employmentRatio = 1f - WorkerPoolRegistry.get(market).getFreeWorkerRatio();
+
         happinessDelta.modifyFlat(healthID, (popHealth - BASELINE_VALUE) * 0.003f, str("marketPopDataHealthTxt"));
 
         happinessDelta.modifyFlat(
             "stability", (market.getStability().getModifiedValue() - 5f) * 0.025f, str("marketPopDataStabilityTxt")
         );
 
-        happinessDelta.modifyFlat("wage", (EconConfig.RoSV - RoSV) * 0.04f, str("wagesTitle"));
+        happinessDelta.modifyFlat("wage", (EconConfig.RoSV - RoSV) * employmentRatio * 0.04f, str("wagesTitle"));
 
         happinessDelta.modifyFlat(
             socialCohesionID, (popSocialCohesion - BASELINE_VALUE) * 0.0008f, str("marketPopDataCohesionTxt")
@@ -241,9 +245,11 @@ public final class MarketPopulationData implements Serializable, MarketImmigrati
     }
 
     private final void updateClassConsciousnessDelta() {
+        final float employmentRatio = 1f - WorkerPoolRegistry.get(market).getFreeWorkerRatio();
+
         classConsciousnessDelta.modifyFlat("base", -0.003f, str("marketPopDataBaseChange"));
 
-        classConsciousnessDelta.modifyFlat("wage", 0.02f * (RoSV - RoSV_Equalibrium) / RoSV, str("wagesTitle"));
+        classConsciousnessDelta.modifyFlat("wage", ((RoSV - RoSV_Equalibrium) / RoSV) * employmentRatio * 0.02f, str("wagesTitle"));
 
         classConsciousnessDelta.modifyFlat(healthID, (BASELINE_VALUE - popHealth) * 0.0002f, str("marketPopDataHealthTxt"));
 

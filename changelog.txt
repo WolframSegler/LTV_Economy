@@ -1,3 +1,6 @@
+Version 0.5.3-beta | SAVE COMPATIBLE
+- The effects of wages are now proportional to the employment rate.
+
 Version 0.5.2-beta | SAVE COMPATIBLE
 - Added tooltip to industry balancer changes table rows.
 - Fixed crashes caused by dynamic config generation and industry config initialization.

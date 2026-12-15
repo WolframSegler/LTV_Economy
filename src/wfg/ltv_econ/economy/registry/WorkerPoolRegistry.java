@@ -144,18 +144,14 @@ public final class WorkerPoolRegistry {
         }
 
         public final boolean assignFreeWorkers(float assignedWorkers) {
-            if (freeWorkerRatio < assignedWorkers)
-                return false;
+            if (freeWorkerRatio < assignedWorkers) return false;
 
             freeWorkerRatio -= assignedWorkers;
             return true;
         }
 
         public final void releaseWorkers(float releasedWorkers) {
-            freeWorkerRatio += releasedWorkers;
-            if (freeWorkerRatio > 1f) {
-                freeWorkerRatio = 1f;
-            }
+            freeWorkerRatio = Math.min(freeWorkerRatio + releasedWorkers, 1f);
         }
 
         public static final float getWorkerRatio(int size) {

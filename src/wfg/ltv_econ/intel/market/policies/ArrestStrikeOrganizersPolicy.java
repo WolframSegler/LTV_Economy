@@ -9,6 +9,7 @@ import java.awt.Color;
 import com.fs.starfarer.api.impl.campaign.ids.Commodities;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
+import wfg.ltv_econ.constant.SubmarketsID;
 import wfg.ltv_econ.economy.market.MarketPopulationData;
 
 public class ArrestStrikeOrganizersPolicy extends MarketPolicy {
@@ -28,6 +29,8 @@ public class ArrestStrikeOrganizersPolicy extends MarketPolicy {
 
         ExpandShipyardsPolicy.removeStored(data.market, Commodities.HAND_WEAPONS, HEAVY_WEAPONS_COST);
         ExpandShipyardsPolicy.removeStored(data.market, Commodities.SUPPLIES, SUPPLIES_COST);
+
+        data.market.getSubmarket(SubmarketsID.STOCKPILES).getPlugin().updateCargoPrePlayerInteraction();
     }
 
     @Override
