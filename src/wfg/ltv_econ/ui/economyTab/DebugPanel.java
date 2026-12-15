@@ -1,15 +1,21 @@
 package wfg.ltv_econ.ui.economyTab;
 
+import com.fs.starfarer.api.EveryFrameScript;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.impl.campaign.DebugFlags;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
 import com.fs.starfarer.api.ui.Fonts;
 import com.fs.starfarer.api.ui.LabelAPI;
+import com.fs.starfarer.campaign.CampaignClock;
 
 import static wfg.native_ui.util.UIConstants.*;
 
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static wfg.ltv_econ.constant.strings.LocalizedStrings.*;
 import static wfg.native_ui.util.Globals.settings;
@@ -261,7 +267,37 @@ public final class DebugPanel extends UIContainer implements UIBuildableAPI {
                 str("uiBtnTitleLogProdMatrix"), Fonts.DEFAULT_SMALL, run
             );
             add(button).inTL(opad, SECTION_I + pad*24 + lblH + BUTTON_H*11);
-        }   
+        }
+
+        { // LOG ALL SCRIPTS AND THE TIME THEY NEED
+            final CallbackRunnable<Button> run = (btn) -> {
+                final ArrayList<EveryFrameScript> scripts = new ArrayList<>(Global.getSector().getScripts());
+                scripts.addAll(Global.getSector().getTransientScripts());
+
+                final float advanceT = CampaignClock.SECONDS_PER_GAME_DAY + 1f;
+                final CampaignClock clock = (CampaignClock) Global.getSector().getClock();
+
+                final DecimalFormat df = new DecimalFormat("0.000", DecimalFormatSymbols.getInstance(Locale.US));
+                final StringBuilder sb = new StringBuilder(scripts.size() * 192);
+
+                clock.advance(advanceT);
+                for (final EveryFrameScript script : scripts) {
+                    final long start = System.nanoTime();
+                    try {
+                        script.advance(advanceT);
+                    } catch (Throwable t) {}
+                    final long end = System.nanoTime();
+                    sb.append(script.getClass().getName()).append("  ")
+                    .append(df.format((end - start) / 1_000_000d)).append(" ms\n");
+                }
+                clock.advance(-advanceT);
+                logger.info(sb.toString());
+            };
+            final Button button = new Button(BUTTON_W, BUTTON_H,
+                str("uiBtnTitleLogAllScriptsWithDuration"), Fonts.DEFAULT_SMALL, run
+            );
+            add(button).inTL(opad, SECTION_I + pad*26 + lblH + BUTTON_H*12);
+        }  
         }
     }
 }

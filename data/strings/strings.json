@@ -797,6 +797,7 @@
         "policyArrestStrikeOrganizersTitle": "Strike the Agitators",
         "policyArrestStrikeOrganizersDesc": "Authorizes a covert one-week operation to detain identified strike agitators. At midnight, MUNISEC tactical teams sweep through targeted districts, utilizing drone surveillance and non-lethal munitions to neutralize primary targets. Decapitation of the movement's leadership effectively suppresses strike activity and discourages further public dissent.",
         "uiDefaultNewWorkerPlanName": "New Plan",
-        "uiTxtSearchShortcutHint": "Ctrl-F to search"
+        "uiTxtSearchShortcutHint": "Ctrl-F to search",
+        "uiBtnTitleLogAllScriptsWithDuration": "Log all script durations"
     }
 }
