@@ -101,11 +101,6 @@ public class LtvEconomyModPlugin extends BaseModPlugin {
         LtvEconSaveData.saveInstance();
     }
 
-    @Override
-    public void afterGameSave() {
-        LtvEconSaveData.loadInstance(false, false);
-    }
-
     private static final void addManufacturingToMarkets() {
         for (MarketAPI market : EconomyInfo.getMarketsCopy()) {
             if (market.hasIndustry(Manufacturing.id)) continue;

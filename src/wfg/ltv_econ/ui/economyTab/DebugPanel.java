@@ -28,6 +28,7 @@ import wfg.ltv_econ.economy.engine.EconomyEngine;
 import wfg.ltv_econ.economy.engine.EconomyInfo;
 import wfg.ltv_econ.economy.fleet.ShipProductionManager;
 import wfg.ltv_econ.economy.planning.ProductionMatrix;
+import wfg.ltv_econ.economy.raids.SystemDangerCache;
 import wfg.ltv_econ.industry.IndustryIOs;
 import wfg.ltv_econ.industry.Manufacturing;
 import wfg.ltv_econ.ui.economyTab.industryBalancer.IndustryBalancerHolo;
@@ -284,7 +285,15 @@ public final class DebugPanel extends UIContainer implements UIBuildableAPI {
                 for (final EveryFrameScript script : scripts) {
                     final long start = System.nanoTime();
                     try {
+                        if (script instanceof SystemDangerCache) {
+                            SystemDangerCache.sRunUnconditionally = true;
+                        }
+                        
                         script.advance(advanceT);
+
+                        if (script instanceof SystemDangerCache) {
+                            SystemDangerCache.sRunUnconditionally = false;
+                        }
                     } catch (Throwable t) {}
                     final long end = System.nanoTime();
                     sb.append(script.getClass().getName()).append("  ")

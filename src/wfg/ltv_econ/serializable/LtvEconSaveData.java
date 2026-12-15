@@ -49,6 +49,8 @@ public class LtvEconSaveData implements Serializable {
     }
 
     public static final LtvEconSaveData loadInstance(boolean forceRefresh, boolean newGame) {
+        StaticData.resetData();
+
         final SectorAPI sector = Global.getSector();
 
         LtvEconSaveData data = (LtvEconSaveData) sector.getPersistentData().get(
@@ -72,11 +74,19 @@ public class LtvEconSaveData implements Serializable {
             data.economyEngine.fakeAdvance();
         }
 
-        sector.getListenerManager().addListener(data.economyEngine, true);
-        sector.addTransientScript(data.economyEngine);
-        sector.addTransientScript(data.econRouteManager);
-        sector.addTransientScript(data.patrolRouteManager);
-        sector.addTransientScript(data.systemDangerCache);
+        { // SCRIPT REGISTRATION
+            sector.getListenerManager().removeListenerOfClass(EconomyEngine.class);
+            sector.removeTransientScriptsOfClass(SystemDangerCache.class);
+            sector.removeTransientScriptsOfClass(EconomyEngine.class);
+            sector.removeTransientScriptsOfClass(LtvEconFleetRouteManager.class);
+            sector.removeTransientScriptsOfClass(PatrolFleetRouteManager.class);
+
+            sector.getListenerManager().addListener(data.economyEngine, true);
+            sector.addTransientScript(data.systemDangerCache); // must come before economyEngine
+            sector.addTransientScript(data.economyEngine);
+            sector.addTransientScript(data.econRouteManager);
+            sector.addTransientScript(data.patrolRouteManager);
+        }
 
         StaticData.loadData(data);
 
@@ -85,10 +95,6 @@ public class LtvEconSaveData implements Serializable {
 
     public static final void saveInstance() {
         Global.getSector().getPersistentData().put(LtvEconSaveDataSerialID, instance);
-
-        StaticData.resetData();
-
-        instance = null;
     }
 
     public static final LtvEconSaveData instance() {

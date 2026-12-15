@@ -40,6 +40,7 @@ import com.fs.starfarer.api.util.WeightedRandomPicker;
 
 import wfg.ltv_econ.config.EconConfig;
 import wfg.ltv_econ.economy.commodity.CommodityCell;
+import wfg.ltv_econ.economy.commodity.CommodityDomain;
 import wfg.ltv_econ.economy.commodity.TradeCom;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
 import wfg.ltv_econ.economy.fleet.TradeMission.MissionStatus;
@@ -172,7 +173,7 @@ public class LtvEconFleetRouteManager extends BaseRouteFleetManager implements F
 		if (mission.src == null || mission.dest == null) return true;
 
 		if (!mission.smuggling) {
-			if (!mission.src.hasSpaceport() || !mission.dest.hasSpaceport()) {
+			if (!CommodityDomain.canBeAnExporter(mission.src) || !CommodityDomain.canBeAnImporter(mission.dest)) {
 				mission.status = MissionStatus.CANCELLED;
 			} else if (mission.src.getFaction().isHostileTo(mission.dest.getFaction())) {
 				mission.status = MissionStatus.CANCELLED;

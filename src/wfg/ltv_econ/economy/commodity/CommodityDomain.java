@@ -113,13 +113,23 @@ public class CommodityDomain implements Serializable {
             .collect(Collectors.toCollection(ArrayList::new));
     }
 
+    public static final boolean canBeAnImporter(final MarketAPI market) {
+        return ((Market) market).isAllowImport() && canTrade(market);
+    }
+
+    public static final boolean canBeAnExporter(final MarketAPI market) {
+        return ((Market) market).isAllowExport() && canTrade(market);
+    }
+
+    public static final boolean canTrade(final MarketAPI market) {
+        return !market.isPlanetConditionMarketOnly() && market.hasSpaceport();
+    }
+
     public final List<CommodityCell> getImporters() {
         final List <CommodityCell> importers = new ArrayList<>(32);
 
         for (CommodityCell cell : mCells.values()) {
-            if (cell.mMarket.isPlanetConditionMarketOnly()) continue;
-            if (!((Market) cell.mMarket).isAllowImport()) continue;
-            if (!cell.mMarket.hasSpaceport()) continue;
+            if (!canBeAnImporter(cell.mMarket)) continue;
             if (MarketTradeDisruptionData.shouldSuspendTrade(cell.mMarket)) continue;
             if (cell.computeImportAmount() > 0d) importers.add(cell);
         }
@@ -131,9 +141,7 @@ public class CommodityDomain implements Serializable {
         final List <CommodityCell> exporters = new ArrayList<>(32);
 
         for (CommodityCell cell : mCells.values()) {
-            if (cell.mMarket.isPlanetConditionMarketOnly()) continue;
-            if (!((Market) cell.mMarket).isAllowExport()) continue;
-            if (!cell.mMarket.hasSpaceport()) continue;
+            if (canBeAnExporter(cell.mMarket)) continue;
             if (MarketTradeDisruptionData.shouldSuspendTrade(cell.mMarket)) continue;
             if (cell.computeExportAmount() > 0d) exporters.add(cell);
         }

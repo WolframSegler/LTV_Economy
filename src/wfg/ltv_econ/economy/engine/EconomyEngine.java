@@ -325,6 +325,10 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
         return mCyclesSinceTrade;
     }
 
+    public final int getLastTradeCycle() {
+        return mLastTradeCycle;
+    }
+
     public final int getMainLoopCycle() {
         return mLoop.cycleCounter;
     }
