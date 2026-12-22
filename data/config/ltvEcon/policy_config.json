@@ -74,7 +74,7 @@
       "id": "urban_renewal_initiative",
       "name": "policyUrbanRenewalInitiativeTitle",
       "class": "wfg.ltv_econ.intel.market.policies.UrbanRenewalPolicy",
-      "posterPath": "graphics/policies/urban_renewal_initiative.png",
+      "posterPath": "graphics/policies/urban_renewal_initiative.jpg",
       "cost": 1e6,
       "durationDays": 120,
       "cooldownDays": 480,

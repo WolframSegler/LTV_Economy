@@ -1,6 +1,7 @@
 Version 0.5.3-beta | SAVE COMPATIBLE
 - The effects of wages are now proportional to the employment rate.
 - Fixed bug causing duplicate scripts.
+- Replaced more AI slop posters.
 
 Version 0.5.2-beta | SAVE COMPATIBLE
 - Added tooltip to industry balancer changes table rows.

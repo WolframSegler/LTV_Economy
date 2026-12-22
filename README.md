@@ -95,7 +95,6 @@ Warning by Amazona Adorada from <a href="https://thenounproject.com/browse/icons
 ## AI Generated Assets
 
 <ul>
-    <li>graphics/policies/urban_renewal_initiative.png</li>
     <li>graphics/policies/convergence_festival.png</li>
     <li>graphics/policies/expand_the_yards.png</li>
     <li>graphics/icons/cargo/components_light.png</li>
