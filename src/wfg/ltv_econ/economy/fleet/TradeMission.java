@@ -40,9 +40,9 @@ public class TradeMission implements Serializable {
     public float fuelAmount = 0f;
     public float combatPowerTarget = 0f;
     public float fuelCost = 0f; // operation cost in units
-    public float spawnedFleetCargoCapRatio = 0f;
-    public float spawnedFleetFuelCapRatio = 0f;
-    public float spawnedFleetCrewCapRatio = 0f;
+    public float spawnedFleetCargoCapRatio = 1f;
+    public float spawnedFleetFuelCapRatio = 1f;
+    public float spawnedFleetCrewCapRatio = 1f;
 
     public boolean usedFactionFleet = false;
     public boolean usedFuelFromStockpiles = false;
@@ -87,9 +87,15 @@ public class TradeMission implements Serializable {
     }
 
     public final void setSpawnedFleetCapRatios(final CargoAPI cargo) {
-		spawnedFleetCargoCapRatio = Math.min(1f, cargo.getMaxCapacity() / cargoAmount);
-        spawnedFleetFuelCapRatio = Math.min(1f, cargo.getMaxFuel() / fuelAmount);
-		spawnedFleetCrewCapRatio = Math.min(1f, cargo.getFreeCrewSpace() / crewAmount);
+        spawnedFleetCargoCapRatio = spawnedCapRatio(Math.max(0f, cargo.getMaxCapacity()), cargoAmount);
+        spawnedFleetFuelCapRatio = spawnedCapRatio(Math.max(0f, cargo.getMaxFuel()), fuelAmount);
+        spawnedFleetCrewCapRatio = spawnedCapRatio(Math.max(0f, cargo.getFreeCrewSpace()), crewAmount);
+    }
+
+    private static final float spawnedCapRatio(final float cargoCapacity, final float cargoAmount) {
+        if (cargoAmount <= 0f) return 1f;
+        if (cargoCapacity <= 0f) return 0f;
+        return Math.min(1f, cargoCapacity / cargoAmount);
     }
 
     /** Order matters for the ordinal */

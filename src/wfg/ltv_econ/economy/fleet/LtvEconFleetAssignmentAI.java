@@ -204,7 +204,7 @@ public class LtvEconFleetAssignmentAI extends RouteFleetAssignmentAI {
             return;
         }
 
-        cargo.addFuel(Math.min(mission.fuelAmount * mission.spawnedFleetFuelCapRatio, cargo.getMaxFuel()));
+        cargo.addFuel(Math.min(mission.fuelAmount * mission.spawnedFleetFuelCapRatio, Math.max(cargo.getMaxFuel(), 0f)));
 
         float ships = 0f;
         for (TradeCom flow : mission.cargo) {

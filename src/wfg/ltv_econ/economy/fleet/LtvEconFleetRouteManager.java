@@ -277,9 +277,9 @@ public class LtvEconFleetRouteManager extends BaseRouteFleetManager implements F
 		if (mission == null) return;
 
 		final CargoAPI cargo = fleet.getCargo();
-		final float cargoRemainingRatio = (cargo.getMaxCapacity() / mission.cargoAmount) / mission.spawnedFleetCargoCapRatio;
-		final float fuelRemainingRatio = (cargo.getMaxFuel() / mission.fuelAmount) / mission.spawnedFleetFuelCapRatio;
-		final float crewRemainingRatio = (cargo.getFreeCrewSpace() / mission.crewAmount) / mission.spawnedFleetCrewCapRatio;
+        final float cargoRemainingRatio = remainingCapacityRatio(cargo.getMaxCapacity(), mission.cargoAmount, mission.spawnedFleetCargoCapRatio);
+        final float fuelRemainingRatio = remainingCapacityRatio(cargo.getMaxFuel(), mission.fuelAmount, mission.spawnedFleetFuelCapRatio);
+        final float crewRemainingRatio = remainingCapacityRatio(cargo.getFreeCrewSpace(), mission.crewAmount, mission.spawnedFleetCrewCapRatio);
 		mission.setSpawnedFleetCapRatios(cargo);
 
 		final EconomyEngine engine = EconomyEngine.instance();
@@ -352,6 +352,13 @@ public class LtvEconFleetRouteManager extends BaseRouteFleetManager implements F
 			ShippingDisruption.getDisruption(mission.src).notifyDisrupted(ShippingDisruption.ACCESS_LOSS_DURATION);
 		}
 	}
+
+    private static final float remainingCapacityRatio(float capacity, float plannedAmount, float spawnedCapRatio) {
+        if (plannedAmount <= 0f) return 1f;
+        if (!(spawnedCapRatio > 0f)) return 0f;
+        final float cur = Math.max(0f, capacity) / plannedAmount;
+        return cur / spawnedCapRatio;
+    }
 
 	public final void reportAboutToBeDespawnedByRouteManager(RouteData route) {}
 }

@@ -1,5 +1,6 @@
 Version 0.5.3-beta | SAVE COMPATIBLE
-- The effects of wages are now proportional to the employment rate.
+- Switched to NativeUI v0.5.3, previous versions won't work.
+- The effects of wages on the population are now proportional to the employment rate.
 - Fixed bug causing duplicate scripts.
 - Replaced more AI slop posters.
 
