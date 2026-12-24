@@ -47,7 +47,7 @@ public class PlayerMarketBombardedIntel extends BaseIntelPlugin {
     public final void createSmallDescription(TooltipMakerAPI tp, float width, float height) {
         final String txt1 = strf("intelBombardTpTxt1", isSaturation ? str("intelSatBombVerb") : str("intelTacticalBombVerb"));
         tp.addPara(txt1, 0f, new Color[] {highlight, negative, negative},
-            data.market.getName(), Integer.toString((int) stockpileReduction) + "%", Integer.toString((int) statsReduction)
+            data.market.getName(), Integer.toString((int) (stockpileReduction * 100)) + "%", Integer.toString((int) statsReduction)
         );
     }
 

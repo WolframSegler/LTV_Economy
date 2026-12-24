@@ -3,6 +3,8 @@ Version 0.5.3-beta | SAVE COMPATIBLE
 - The effects of wages on the population are now proportional to the employment rate.
 - Fixed bug causing duplicate scripts.
 - Replaced more AI slop posters.
+- Fixed infinite numbers bug inside TradeMission.
+- Tooltip text formatting issues.
 
 Version 0.5.2-beta | SAVE COMPATIBLE
 - Added tooltip to industry balancer changes table rows.

@@ -477,8 +477,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
                 public float getTooltipWidth(Object params) {return 400f;}
 
                 public void createTooltip(TooltipMakerAPI tp, boolean expanded, Object params) {
-                    final String inFactionBonus = String.format("%d%%",
-                        (int)(1f - EconConfig.FACTION_EXCHANGE_MULT)*100);
+                    final String inFactionBonus = String.format("%d%%", (int)((1f - EconConfig.FACTION_EXCHANGE_MULT)*100));
 
                     tp.addPara(str("incomeReportExportsDesc"),
                         pad, highlight, inFactionBonus

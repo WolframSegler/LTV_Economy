@@ -14,9 +14,11 @@ import com.fs.starfarer.api.campaign.BattleAPI;
 import com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.CargoAPI;
+import com.fs.starfarer.api.campaign.FleetDataAPI;
 import com.fs.starfarer.api.campaign.StarSystemAPI;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.listeners.FleetEventListener;
+import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.impl.campaign.command.WarSimScript.LocationDanger;
 import com.fs.starfarer.api.impl.campaign.econ.ShippingDisruption;
 import com.fs.starfarer.api.impl.campaign.fleets.BaseRouteFleetManager;
@@ -279,7 +281,7 @@ public class LtvEconFleetRouteManager extends BaseRouteFleetManager implements F
 		final CargoAPI cargo = fleet.getCargo();
         final float cargoRemainingRatio = remainingCapacityRatio(cargo.getMaxCapacity(), mission.cargoAmount, mission.spawnedFleetCargoCapRatio);
         final float fuelRemainingRatio = remainingCapacityRatio(cargo.getMaxFuel(), mission.fuelAmount, mission.spawnedFleetFuelCapRatio);
-        final float crewRemainingRatio = remainingCapacityRatio(cargo.getFreeCrewSpace(), mission.crewAmount, mission.spawnedFleetCrewCapRatio);
+        final float crewRemainingRatio = remainingCapacityRatio(getMaxMissionCrewCapacity(cargo), mission.crewAmount, mission.spawnedFleetCrewCapRatio);
 		mission.setSpawnedFleetCapRatios(cargo);
 
 		final EconomyEngine engine = EconomyEngine.instance();
@@ -358,6 +360,18 @@ public class LtvEconFleetRouteManager extends BaseRouteFleetManager implements F
         if (!(spawnedCapRatio > 0f)) return 0f;
         final float cur = Math.max(0f, capacity) / plannedAmount;
         return cur / spawnedCapRatio;
+    }
+
+    private static final float getMaxMissionCrewCapacity(final CargoAPI cargo) {
+        final FleetDataAPI data = cargo.getFleetData();
+        if (data == null) return 0f;
+
+        float total = 0f;
+        for (final FleetMemberAPI member : data.getMembersListCopy()) {
+            if (member.isMothballed()) continue;
+            total += member.getMaxCrew() - member.getMinCrew();
+        }
+        return Math.max(0f, total);
     }
 
 	public final void reportAboutToBeDespawnedByRouteManager(RouteData route) {}
