@@ -92,7 +92,7 @@ public final class ComTradeFlowMap extends UIContainer implements
     private List<TradeMission> missions = new ArrayList<>(0);
     private final Set<StarSystemAPI> systems = new HashSet<>(24);
     private final ArrayMap<StarSystemAPI, SystemData> systemData = new ArrayMap<>(24);
-    private final List<PathData> flowData = new ArrayList<>(32);
+    private final ArrayList<PathData> flowData = new ArrayList<>(32);
 
     private Vector2f lastMouse = null;
     private float panOffsetX = 0f;
@@ -142,7 +142,7 @@ public final class ComTradeFlowMap extends UIContainer implements
                 systems.add(m.dest.getStarSystem());
             }
 
-            final List<StarSystemAPI> systemsToRemove = new ArrayList<>(systems.size());
+            final ArrayList<StarSystemAPI> systemsToRemove = new ArrayList<>(systems.size());
             for (StarSystemAPI system : systems) {
                 final SystemData data = new SystemData();
                 data.system = system;
@@ -179,8 +179,8 @@ public final class ComTradeFlowMap extends UIContainer implements
             }
             systems.removeAll(systemsToRemove);
             
-            final ArrayMap<SystemPair, List<TradeMission>> uniqueFlows = new ArrayMap<>(missions.size() / 4);
-            for (TradeMission m : missions) {
+            final ArrayMap<SystemPair, ArrayList<TradeMission>> uniqueFlows = new ArrayMap<>(missions.size() / 4);
+            for (final TradeMission m : missions) {
                 if (m.src.getStarSystem().equals(m.dest.getStarSystem())) continue;
 
                 final SystemPair pair = new SystemPair(
@@ -189,7 +189,7 @@ public final class ComTradeFlowMap extends UIContainer implements
                 uniqueFlows.computeIfAbsent(pair, k -> new ArrayList<>()).add(m);
             }
 
-            for (List<TradeMission> flows : uniqueFlows.values()) {
+            for (final ArrayList<TradeMission> flows : uniqueFlows.values()) {
                 final PathData data = new PathData();
                 final TradeMission first = flows.get(0);
                 final StarSystemAPI source = first.src.getStarSystem();
@@ -801,8 +801,8 @@ public final class ComTradeFlowMap extends UIContainer implements
         }
     }
 
-    private static final List<TradeMission> getFilteredMissions(String comID) {
-        final List<TradeMission> missions = new ArrayList<>(EconomyEngine.instance().getActiveMissions());
+    private static final ArrayList<TradeMission> getFilteredMissions(String comID) {
+        final ArrayList<TradeMission> missions = new ArrayList<>(EconomyEngine.instance().getActiveMissions());
 
         missions.removeIf(m -> !m.cargo.stream().anyMatch(c -> c.comID.equals(comID)) || m.src == null || m.dest == null);
         missions.removeIf(m -> TradeFilters.exporterFactionBlacklist.contains(m.src.getFactionId()));

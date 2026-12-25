@@ -182,8 +182,8 @@ public class EconomyLoop {
     }
 
     final void discoverInputsOutputs(Industry ind) {
-        final List<MutableCommodityQuantity> supplies = new ArrayList<>(ind.getAllSupply());
-        final List<MutableCommodityQuantity> demands = new ArrayList<>(ind.getAllDemand());
+        final ArrayList<MutableCommodityQuantity> supplies = new ArrayList<>(ind.getAllSupply());
+        final ArrayList<MutableCommodityQuantity> demands = new ArrayList<>(ind.getAllDemand());
 
         boolean discoveredIO = false;
         for (MutableCommodityQuantity supply : supplies) {
@@ -209,7 +209,7 @@ public class EconomyLoop {
 
     private final void assignWorkers() {
         final WorkerRegistry reg = WorkerRegistry.instance();
-        final List<String> industryOutputPairs = ProductionMatrix.getIndustryOutputPairs();
+        final ArrayList<String> industryOutputPairs = ProductionMatrix.getIndustryOutputPairs();
         final List<MarketAPI> markets = EconomyInfo.getMarketsCopy();
         markets.removeIf(MarketAPI::isPlayerOwned);
 
@@ -267,7 +267,7 @@ public class EconomyLoop {
         final List<MarketAPI> markets = EconomyInfo.getMarketsCopy();
         markets.removeIf(m -> !m.isPlayerOwned());
         markets.removeIf(m -> LtvEconSaveData.instance().playerFactionSettings.excludedMarketsFromWorkerAllocation.contains(m.getId()));
-        final List<String> industryOutputPairs = ProductionMatrix.getIndustryOutputPairs();
+        final ArrayList<String> industryOutputPairs = ProductionMatrix.getIndustryOutputPairs();
 
         reg.resetWorkersAssignedByMarket(markets);
 
@@ -611,7 +611,7 @@ public class EconomyLoop {
         for (FactionAPI faction : Global.getSector().getAllFactions()) {
             if (!includePlayerFaction && faction.isPlayerFaction()) continue;
 
-            final List<MarketAPI> markets = new ArrayList<>();
+            final ArrayList<MarketAPI> markets = new ArrayList<>();
             for (MarketAPI market : EconomyInfo.getMarketsCopy()) {
                 if (market.getDaysInExistence() < DAYS_AFTER_REDISTRIBUTION) continue;
                 if (market.getFaction().equals(faction)) markets.add(market);

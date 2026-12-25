@@ -4,7 +4,6 @@ import static wfg.ltv_econ.constant.strings.Income.POLICY_COST_KEY;
 import static wfg.ltv_econ.constant.strings.LocalizedStrings.*;
 import static wfg.native_ui.util.UIConstants.*;
 
-import java.util.List;
 import java.util.ArrayList;
 
 import com.fs.starfarer.api.Global;
@@ -127,8 +126,8 @@ public abstract class MarketPolicy {
         unapply(data);
     }
 
-    public static final List<String> getPolicyLedgerKeys(final MarketPopulationData data) {
-        final List<String> keys = new ArrayList<>(4);
+    public static final ArrayList<String> getPolicyLedgerKeys(final MarketPopulationData data) {
+        final ArrayList<String> keys = new ArrayList<>(4);
         for (MarketPolicy policy : data.getPolicies()) {
             keys.add(POLICY_COST_KEY + policy.spec.id);
         }

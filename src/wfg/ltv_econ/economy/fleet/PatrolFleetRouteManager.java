@@ -6,7 +6,6 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.function.Predicate;
@@ -105,16 +104,17 @@ public final class PatrolFleetRouteManager implements EveryFrameScript {
         final float idleFp = inv.getIdleFleetPoints(filter);
         final boolean useIndependentPatrol = fp > idleFp;
 
-        final List<InventoryShip> candidates = new ArrayList<>();
+
+        final ArrayList<InventoryShip> candidates = new ArrayList<>(useIndependentPatrol ? faction.getKnownShips().size() : inv.getShips().size());
         if (useIndependentPatrol) {
-            for (String hullId : faction.getKnownShips()) {
+            for (final String hullId : faction.getKnownShips()) {
                 final InventoryShip dummy = new InventoryShip(hullId);
                 if (!filter.test(dummy.spec)) continue;
                 dummy.addShip(4096);
                 candidates.add(dummy);
             }
         } else {
-            for (InventoryShip data : inv.getShips().values()) {
+            for (final InventoryShip data : inv.getShips().values()) {
                 if (data.getIdle() <= 0) continue;
                 if (!filter.test(data.spec)) continue;
                 candidates.add(data);

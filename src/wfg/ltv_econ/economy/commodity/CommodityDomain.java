@@ -36,6 +36,7 @@ public class CommodityDomain implements Serializable {
     public transient CommoditySpecAPI mSpec;
 
     private final ArrayMap<String, CommodityCell> mCells = new ArrayMap<>(EconomyConstants.econCommodityIDs.size());
+    // TODO replace with ArrayList after update
     private final List<ComTradeFlow> mTradeFlows = new ArrayList<>(EconomyInfo.getMarketsCount());
     private InformalExchangeNode mInformalNode;
 
@@ -125,8 +126,8 @@ public class CommodityDomain implements Serializable {
         return !market.isPlanetConditionMarketOnly() && market.hasSpaceport();
     }
 
-    public final List<CommodityCell> getImporters() {
-        final List <CommodityCell> importers = new ArrayList<>(32);
+    public final ArrayList<CommodityCell> getImporters() {
+        final ArrayList <CommodityCell> importers = new ArrayList<>(32);
 
         for (CommodityCell cell : mCells.values()) {
             if (!canBeAnImporter(cell.mMarket)) continue;
@@ -137,8 +138,8 @@ public class CommodityDomain implements Serializable {
         return importers;
     }
 
-    public final List<CommodityCell> getExporters() {
-        final List <CommodityCell> exporters = new ArrayList<>(32);
+    public final ArrayList<CommodityCell> getExporters() {
+        final ArrayList <CommodityCell> exporters = new ArrayList<>(32);
 
         for (CommodityCell cell : mCells.values()) {
             if (canBeAnExporter(cell.mMarket)) continue;
@@ -177,8 +178,8 @@ public class CommodityDomain implements Serializable {
     public final void createFormalTradeFlows() {
         final MarketFinanceRegistry registry = MarketFinanceRegistry.instance();
         final PlayerFactionSettings facSettings = LtvEconSaveData.instance().playerFactionSettings;
-        final List<CommodityCell> importers = getImporters();
-        final List<CommodityCell> exporters = getExporters();
+        final ArrayList<CommodityCell> importers = getImporters();
+        final ArrayList<CommodityCell> exporters = getExporters();
         final Map<CommodityCell, Double> cycleAllocated = new HashMap<>(importers.size());
 
         mTradeFlows.clear();
@@ -269,8 +270,8 @@ public class CommodityDomain implements Serializable {
         mInformalNode.updateBeforeTrade();
 
         final MarketFinanceRegistry registry = MarketFinanceRegistry.instance();
-        final List<CommodityCell> exporters = getExporters();
-        final List<CommodityCell> importers = getImporters();
+        final ArrayList<CommodityCell> exporters = getExporters();
+        final ArrayList<CommodityCell> importers = getImporters();
 
         final float sumImportable;
         final float sumExportable;
@@ -323,8 +324,8 @@ public class CommodityDomain implements Serializable {
         mCreditActivityHistory[mHistoryIndex] += tradeCreditActivity;
     }
 
-    private static final Pair<CommodityCell, CommodityCell> getPairFromIndex(int index, List<CommodityCell> exporters,     
-        List<CommodityCell> importers
+    private static final Pair<CommodityCell, CommodityCell> getPairFromIndex(int index, ArrayList<CommodityCell> exporters,     
+        ArrayList<CommodityCell> importers
     ) {
         final int numImporters = importers.size();
         final int exporterIndex = index / numImporters;

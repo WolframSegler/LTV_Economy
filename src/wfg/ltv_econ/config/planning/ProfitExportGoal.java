@@ -5,12 +5,13 @@ import static wfg.native_ui.util.Globals.settings;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.commons.math4.legacy.optim.linear.LinearConstraint;
 import org.apache.commons.math4.legacy.optim.linear.Relationship;
+import org.apache.commons.math4.legacy.optim.nonlinear.scalar.GoalType;
 
 import wfg.ltv_econ.config.EconConfig;
 import wfg.ltv_econ.config.IndustryConfigManager;
@@ -31,8 +32,8 @@ public class ProfitExportGoal implements CustomObjective, CustomConstraint {
     public enum Metric { BASE_VALUE, MARGIN }
 
     private Metric metric = Metric.BASE_VALUE;
-    private double weight = 1d;
-    private double targetFraction = 1d;
+    private double weight = 0.9d;
+    private double targetFraction = 0.5d;
     private double penalty = 100d;
 
     @Override
@@ -40,7 +41,7 @@ public class ProfitExportGoal implements CustomObjective, CustomConstraint {
         final int C = context.commodityCount;
         final double[] coeffs = new double[C];
         Arrays.fill(coeffs, penalty);
-        return new ObjectiveAllocation(SERIAL_ID, coeffs);
+        return new ObjectiveAllocation(coeffs);
     }
 
     @Override
@@ -94,7 +95,7 @@ public class ProfitExportGoal implements CustomObjective, CustomConstraint {
             for (int col = 0; col < dense.columnSize; col++) {
                 final int o = dense.columnOutputIndex[col];
                 final double base = A[c][o];
-                if (base == 0.0) continue;
+                if (base == 0d) continue;
 
                 final double coeff = base * dense.columnOutputMod[col];
                 final int varBase = col * T;
@@ -103,7 +104,7 @@ public class ProfitExportGoal implements CustomObjective, CustomConstraint {
                 }
             }
 
-            coeffs[slackStart + c] = 1.0;
+            coeffs[slackStart + c] = 1d;
 
             final double target = context.globalDemand[c] * targetFraction;
             constraints.add(new LinearConstraint(coeffs, Relationship.GEQ, target));
@@ -111,14 +112,15 @@ public class ProfitExportGoal implements CustomObjective, CustomConstraint {
         return constraints;
     }
 
-    public List<String> getRequiredSegmentIds() { return Collections.emptyList(); }
-    public List<String> getRequiredObjectiveIds() { return Collections.emptyList(); }
+    public List<String> getRequiredSegmentIds() { return List.of("faction"); }
+    public List<String> getRequiredObjectiveIds() { return List.of(SERIAL_ID); }
     public String getSerializationId() { return SERIAL_ID; }
+    public Set<GoalType> getSupportedGoalTypes() { return Set.of(GoalType.MINIMIZE); }
     public List<GoalParameter> getParameters() {
-        return Arrays.asList(
+        return List.of(
             new RadioParameter(
                 "metric", str("uiGoalParamValueMetric"),
-                Arrays.asList(Metric.BASE_VALUE.name(), Metric.MARGIN.name()),
+                List.of(Metric.BASE_VALUE.name(), Metric.MARGIN.name()),
                 Map.of(
                     Metric.BASE_VALUE.name(), str("uiGoalParamValueMetricBaseValue"),
                     Metric.MARGIN.name(), str("uiGoalParamValueMetricProductionMargin")

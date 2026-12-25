@@ -7,11 +7,9 @@ public interface CustomObjective extends CustomGoal {
     public static class ObjectiveAllocation {
         /** dense array of coefficients */
         public final double[] coefficients;
-        public final String id;
         public int startIndex;
 
-        public ObjectiveAllocation(String id, double[] coefficients) {
-            this.id = id;
+        public ObjectiveAllocation(double[] coefficients) {
             this.coefficients = coefficients;
         }
     }

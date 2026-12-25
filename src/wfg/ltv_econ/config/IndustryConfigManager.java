@@ -407,7 +407,7 @@ public final class IndustryConfigManager {
             }
             
             if (ind1 != null && ind2 != null) {
-                final List<String> outputs = new ArrayList<>(6);
+                final ArrayList<String> outputs = new ArrayList<>(6);
                 final Set<String> illegalOutputs = new HashSet<>(6);
     
                 for (MutableCommodityQuantity mutable : ind1.getAllSupply()) {

@@ -7,7 +7,6 @@ import static wfg.native_ui.util.Globals.settings;
 
 import java.awt.Color;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -280,8 +279,8 @@ public final class AssignWorkersDialog extends DialogPanel {
         }
 
         @Override
-        protected List<OutputConfig> getDataList() {
-            final List<OutputConfig> result = new ArrayList<>();
+        protected ArrayList<OutputConfig> getDataList() {
+            final ArrayList<OutputConfig> result = new ArrayList<>();
             for (OutputConfig o : IndustryConfigManager.getIndConfig(industry).outputs.values()) {
                 if (o.usesWorkers) result.add(o);
             }

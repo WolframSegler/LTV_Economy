@@ -5,7 +5,6 @@ import static wfg.native_ui.util.Globals.settings;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -66,8 +65,8 @@ public final class ProductionMatrix {
 
     public static void logProductionMatrix() {
         final double[][] A = getMatrix();
-        final List<String> industryOutputs = getIndustryOutputPairs();
-        final List<String> coms = getWorkerRelatedCommodityIDs();
+        final ArrayList<String> industryOutputs = getIndustryOutputPairs();
+        final ArrayList<String> coms = getWorkerRelatedCommodityIDs();
         final int O = industryOutputs.size();
         final int C = coms.size();
 

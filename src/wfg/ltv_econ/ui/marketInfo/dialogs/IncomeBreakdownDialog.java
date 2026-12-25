@@ -112,7 +112,7 @@ public final class IncomeBreakdownDialog extends DockPanel {
         final MarketLedger ledger = MarketFinanceRegistry.instance().getLedger(market);
         final EconomyEngine engine = EconomyEngine.instance();
         final MarketPopulationData data = engine.getMarketPopulationData(market.getId());
-        final List<CommodityDomain> domains = engine.getComDomains();
+        final ArrayList<CommodityDomain> domains = engine.getComDomains();
         final List<String> policyKeys = data != null ? MarketPolicy.getPolicyLedgerKeys(data) : Collections.emptyList();
         final FactionAPI faction = market.getFaction();
         final Color base = faction.getBaseUIColor();
@@ -121,7 +121,7 @@ public final class IncomeBreakdownDialog extends DockPanel {
         
         // DATA
         
-        final List<String> allKeys = new ArrayList<>((lastMonth ? ledger.getAllLast() : ledger.getAllCurrent()).keySet());
+        final ArrayList<String> allKeys = new ArrayList<>((lastMonth ? ledger.getAllLast() : ledger.getAllCurrent()).keySet());
         final ArrayList<Industry> industries = new ArrayList<>(market.getIndustries());
         final ArrayMap<String, Long> indIncomeMap = new ArrayMap<>(industries.size());
         final ArrayMap<String, Long> indUpkeepMap = new ArrayMap<>(industries.size());

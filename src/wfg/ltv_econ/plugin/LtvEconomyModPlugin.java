@@ -28,7 +28,6 @@ import wfg.ltv_econ.economy.commodity.CommodityCell;
 import wfg.ltv_econ.economy.commodity.CommodityDomain;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
 import wfg.ltv_econ.economy.engine.EconomyInfo;
-import wfg.ltv_econ.economy.engine.EconomyLoop;
 import wfg.ltv_econ.economy.fleet.FactionShipInventory;
 import wfg.ltv_econ.economy.fleet.ShipProductionManager;
 import wfg.ltv_econ.economy.registry.PlanningGoalRegistry;
@@ -50,9 +49,8 @@ public class LtvEconomyModPlugin extends BaseModPlugin {
 
         for (CommoditySpecAPI spec : EconomyConstants.econCommoditySpecs) {
             final String comID = spec.getId();
-            final String name = spec.getName();
-            PlanningGoalRegistry.register(CommodityTargetGoal.SERIAL_ID + EconomyLoop.KEY + name, () -> new CommodityTargetGoal(comID, name));
-            PlanningGoalRegistry.register(ExportTargetGoal.SERIAL_ID + EconomyLoop.KEY + name, () -> new ExportTargetGoal(comID, name));
+            PlanningGoalRegistry.register(CommodityTargetGoal.createId(comID), () -> new CommodityTargetGoal(comID));
+            PlanningGoalRegistry.register(ExportTargetGoal.createId(comID), () -> new ExportTargetGoal(comID));
         }
         PlanningGoalRegistry.register(FactionDemandCoverageGoal.SERIAL_ID, () -> new FactionDemandCoverageGoal());
         PlanningGoalRegistry.register(HardAutarkyConstraint.SERIAL_ID, () -> new HardAutarkyConstraint());

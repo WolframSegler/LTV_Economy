@@ -3,7 +3,6 @@ package wfg.ltv_econ.config.loader;
 import static wfg.native_ui.util.Globals.settings;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
 import org.json.JSONArray;
@@ -74,7 +73,7 @@ public final class PolicyConfigLoader {
     public static class PolicyConfig {
         private PolicyConfig() {}
         public static final Map<String, PolicySpec> map = new ArrayMap<>(16);
-        public static final List<PolicySpec> getPoliciesCopy() {
+        public static final ArrayList<PolicySpec> getPoliciesCopy() {
             return new ArrayList<>(map.values());
         }
 

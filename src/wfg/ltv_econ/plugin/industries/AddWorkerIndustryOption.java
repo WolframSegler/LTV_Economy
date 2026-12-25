@@ -34,7 +34,7 @@ public class AddWorkerIndustryOption implements IndustryOptionProvider {
     public List<IndustryOptionData> getIndustryOptions(Industry ind) {
         if (!isSuitable(ind)) return null;
 
-        final List<IndustryOptionData> result = new ArrayList<>();
+        final ArrayList<IndustryOptionData> result = new ArrayList<>();
 
         final IndustryOptionData opt = new IndustryOptionData(str("assignWorkersTxt"), pluginID, ind, this);
         opt.color = ind.getMarket().getFaction().getBrightUIColor();

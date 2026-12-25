@@ -3,7 +3,6 @@ package wfg.ltv_econ.ui.marketInfo;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.List;
 
 import com.fs.starfarer.api.campaign.econ.CommoditySpecAPI;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
@@ -95,8 +94,9 @@ public final class LtvCommodityPanel extends UIContainer implements HasBackgroun
             buildUI();
         }
 
-        protected List<CommoditySpecAPI> getDataList() {
-            final List<CommoditySpecAPI> commodities = new ArrayList<>(EconomyConstants.econCommoditySpecs);
+        @Override
+        protected ArrayList<CommoditySpecAPI> getDataList() {
+            final ArrayList<CommoditySpecAPI> commodities = new ArrayList<>(EconomyConstants.econCommoditySpecs);
             Collections.sort(commodities, Comparator.comparingDouble(com -> com.getOrder()));
             commodities.removeIf(com ->
                 EconomyEngine.instance().getComCell(com.getId(), mMarket.getId()).getActivityIndicator() <= 0f
@@ -116,7 +116,7 @@ public final class LtvCommodityPanel extends UIContainer implements HasBackgroun
             return "";
         }
 
-        final List<CommodityRowPanel> rows() {
+        final ArrayList<CommodityRowPanel> rows() {
             return mWidgets;
         }
     }

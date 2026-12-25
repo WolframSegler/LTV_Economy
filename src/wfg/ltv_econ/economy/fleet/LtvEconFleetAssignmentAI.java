@@ -166,10 +166,10 @@ public class LtvEconFleetAssignmentAI extends RouteFleetAssignmentAI {
 
     private static final String getCargoList(List<TradeCom> cargo) {
         if (cargo.isEmpty()) return "";
-        final List<TradeCom> sorted = new ArrayList<>(cargo);
+        final ArrayList<TradeCom> sorted = new ArrayList<>(cargo);
 
         sorted.sort((a, b) -> Double.compare(b.amount, a.amount));
-        List<String> strings = new ArrayList<>();
+        ArrayList<String> strings = new ArrayList<>();
         for (TradeCom flow : sorted) {
             final CommoditySpecAPI spec = settings.getCommoditySpec(flow.comID);
 

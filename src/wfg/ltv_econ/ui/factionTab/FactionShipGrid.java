@@ -3,7 +3,6 @@ package wfg.ltv_econ.ui.factionTab;
 import static wfg.native_ui.util.UIConstants.*;
 
 import java.util.ArrayList;
-import java.util.List;
 
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI.ShipTypeHints;
@@ -38,8 +37,8 @@ public final class FactionShipGrid extends GridTable<InventoryShip, InventoryShi
         if (mScrollContainer != null) mScrollContainer.setMaxShadowHeight(5f);
     }
 
-    protected final List<InventoryShip> getDataList() {
-        final List<InventoryShip> list = new ArrayList<>(StaticData.inv.getShips().values());
+    protected final ArrayList<InventoryShip> getDataList() {
+        final ArrayList<InventoryShip> list = new ArrayList<>(StaticData.inv.getShips().values());
         if (!DebugFlags.COLONY_DEBUG) {
             list.removeIf(d -> d.getOwned() < 1);
         }

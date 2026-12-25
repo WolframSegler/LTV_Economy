@@ -2,7 +2,6 @@ package wfg.ltv_econ.config;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 import com.fs.starfarer.api.util.Misc;
@@ -21,14 +20,14 @@ public final class PlanConfig {
         PlanConfigLoader.loadConfig();
     }
     
-    public static final List<WorkerAllocationPlan> getPlansCopy() {
+    public static final ArrayList<WorkerAllocationPlan> getPlansCopy() {
         return new ArrayList<>(map.values());
     }
 
     public static class WorkerAllocationPlan {
         private final long copySafeKey;
 
-        public final List<CustomGoal> goals = new ArrayList<>(8);
+        public final ArrayList<CustomGoal> goals = new ArrayList<>(8);
         public final ObjectiveConfig objConfig = new ObjectiveConfig();
         public final PiecewiseSegments segments = new PiecewiseSegments();
         public boolean isCustom;

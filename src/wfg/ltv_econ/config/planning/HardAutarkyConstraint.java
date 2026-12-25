@@ -5,9 +5,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.commons.math4.legacy.optim.linear.LinearConstraint;
 import org.apache.commons.math4.legacy.optim.linear.Relationship;
+import org.apache.commons.math4.legacy.optim.nonlinear.scalar.GoalType;
 
 import wfg.ltv_econ.economy.planning.DenseModel;
 import wfg.ltv_econ.economy.planning.custom.CustomConstraint;
@@ -54,6 +56,7 @@ public class HardAutarkyConstraint implements CustomConstraint {
     }
 
     public String getSerializationId() { return SERIAL_ID; }
+    public Set<GoalType> getSupportedGoalTypes() { return Set.of(GoalType.MINIMIZE, GoalType.MAXIMIZE); }
     public List<String> getRequiredSegmentIds() {
         return Arrays.asList("local", "faction");
     }

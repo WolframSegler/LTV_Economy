@@ -154,8 +154,8 @@ public final class WorkforceAllocator {
     ) throws NoFeasibleSolutionException, UnboundedSolutionException, TooManyIterationsException,
         DimensionMismatchException, IllegalArgumentException
     {
-        final List<CustomObjective> objectives = new ArrayList<>(4);
-        final List<CustomConstraint> constraints = new ArrayList<>(4);
+        final ArrayList<CustomObjective> objectives = new ArrayList<>(4);
+        final ArrayList<CustomConstraint> constraints = new ArrayList<>(4);
         for (CustomGoal goal : plan.goals) {
             if (goal instanceof CustomObjective objective) {
                 objectives.add(objective);
@@ -208,14 +208,14 @@ public final class WorkforceAllocator {
             };
         }
 
-        final double[] commoditySlackMult = computeSlackMult(A, denseData, O);
+        final double[] commoditySlackMult = computeSlackMult(A);
 
         for (int c = 0; c < C; c++) {
             objective[idxSlack.apply(c)] = EconConfig.ECON_DEFICIT_COST * commoditySlackMult[c];
         }
 
         final LinearObjectiveFunction objFunc = new LinearObjectiveFunction(objective, 0d);
-        final List<LinearConstraint> const_constraints = new ArrayList<>(nVars + N);
+        final ArrayList<LinearConstraint> const_constraints = new ArrayList<>(nVars + N);
 
         const_constraints.addAll(getBaseConstraints(denseData, nVars, N, T)); // Market and industry capacity.
 
@@ -228,7 +228,7 @@ public final class WorkforceAllocator {
 
         final int passCount = doMultiIteration ? EconConfig.ECON_ALLOCATION_PASSES : 1;
         for (int pass = 0; pass < passCount; pass++) {
-            final List<LinearConstraint> constraints = new ArrayList<>();
+            final ArrayList<LinearConstraint> constraints = new ArrayList<>();
             constraints.addAll(const_constraints);
             Arrays.fill(netCommodity, 0d);
             Arrays.fill(comAvailability, 0d);
@@ -422,12 +422,17 @@ public final class WorkforceAllocator {
 
         final Map<String, ObjectiveAllocation> customObjData = new LinkedHashMap<>(customObjectives.size());
         int customObjectivesLen = 0;
-        for (int i = 0; i < customObjectives.size(); i++) {
-            final ObjectiveAllocation data = customObjectives.get(i).allocateVariables(context);
+        for (final CustomObjective objective : customObjectives) {
+            final String id = objective.getSerializationId();
+            if (customObjData.containsKey(id)) {
+                throw new IllegalArgumentException("Duplicate custom objective id: " + id);
+            }
+            final ObjectiveAllocation data = objective.allocateVariables(context);
             data.startIndex = N + customObjectivesLen;
-            customObjData.put(data.id, data);
+            customObjData.put(id, data);
             customObjectivesLen += data.coefficients.length;
         }
+
         final int totalVars = N + customObjectivesLen;
         final VariableLayout layout = new VariableLayout(N, T, totalVars);
 
@@ -436,18 +441,15 @@ public final class WorkforceAllocator {
         for (int i = 0; i < N; i++) {
             objective[i] = WORKER_COST * costs[i % T];
         }
-        int offset = N;
-        for (ObjectiveAllocation chunk : customObjData.values()) {
-            final double[] coeffs = chunk.coefficients;
-            System.arraycopy(coeffs, 0, objective, offset, coeffs.length);
-            offset += coeffs.length;
+        for (final ObjectiveAllocation chunk : customObjData.values()) {
+            System.arraycopy(chunk.coefficients, 0, objective, chunk.startIndex, chunk.coefficients.length);
         }
-        for (CustomObjective obj : customObjectives) {
+        for (final CustomObjective obj : customObjectives) {
             obj.modifyWorkerObjective(objective, layout, context);
         }
 
         final LinearObjectiveFunction objFunc = new LinearObjectiveFunction(objective, 0d);
-        final List<LinearConstraint> constraints = new ArrayList<>(totalVars);
+        final ArrayList<LinearConstraint> constraints = new ArrayList<>(totalVars);
         constraints.addAll(getBaseConstraints(denseData, totalVars, N, T));
 
         final var unmodifiableCustomObjData = Collections.unmodifiableMap(customObjData);
@@ -483,11 +485,10 @@ public final class WorkforceAllocator {
         return assignments;
     }
 
-    private static final double[] computeSlackMult(
-        final double[][] A, final DenseModel denseData, int O
-    ) {
-        final List<String> commodities = ProductionMatrix.getWorkerRelatedCommodityIDs();
+    public static final double[] computeSlackMult(final double[][] A) {
+        final ArrayList<String> commodities = ProductionMatrix.getWorkerRelatedCommodityIDs();
         final int C = A.length;
+        final int O = C == 0 ? 0 : A[0].length;
 
         final double[] productionInputMultiplier = new double[C];
         final double[] commoditySlackMult = new double[C];
@@ -498,7 +499,7 @@ public final class WorkforceAllocator {
             for (int o = 0; o < O; o++) {
                 if (A[c][o] >= 0d) continue;
 
-                sumInputs = -A[c][o];
+                sumInputs += -A[c][o];
             }
             productionInputMultiplier[c] = sumInputs;
             totalInputs += sumInputs;
@@ -516,7 +517,7 @@ public final class WorkforceAllocator {
         return commoditySlackMult;
     }
 
-    private static final List<LinearConstraint> getBaseConstraints(final DenseModel denseData, int nVars, int N, int T) {
+    private static final ArrayList<LinearConstraint> getBaseConstraints(final DenseModel denseData, int nVars, int N, int T) {
         final ArrayList<LinearConstraint> constraints = new ArrayList<>(denseData.marketStart.length + N/T);
 
         { // Market capacity constraints: sum_o w[m,o] <= baseCapacities[m]

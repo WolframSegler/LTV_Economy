@@ -261,7 +261,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
         return mMarketData.get(marketID);
     }
 
-    public final List<CommodityDomain> getComDomains() {
+    public final ArrayList<CommodityDomain> getComDomains() {
         return new ArrayList<>(mComDomains.values());
     }
 
@@ -557,7 +557,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
         List<GroundRaidObjectivePlugin> objectives, RaidType type, int marineTokens, int priority
     ) {
         if (priority != 1 || type != RaidType.VALUABLE || market == null) return;
-		final List<CommodityCell> raidValuables = computeRaidValuables(market);
+		final ArrayList<CommodityCell> raidValuables = computeRaidValuables(market);
 
         objectives.removeIf(o -> mComDomains.containsKey(o.getId()));
 
@@ -614,8 +614,8 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
         }
     }
     
-    private final List<CommodityCell> computeRaidValuables(MarketAPI market) {
-		final List<CommodityCell> result = new ArrayList<>();
+    private final ArrayList<CommodityCell> computeRaidValuables(MarketAPI market) {
+		final ArrayList<CommodityCell> result = new ArrayList<>();
         for (CommodityDomain dom : mComDomains.values()) {
             if (dom.mSpec.isPersonnel() || dom.mSpec.isMeta()) continue;
             final CommodityCell cell = dom.getCell(market.getId());
@@ -629,7 +629,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
     private final void endMonth() {
         final MarketFinanceRegistry reg = MarketFinanceRegistry.instance();
 
-        final List<MarketAPI> markets = new ArrayList<>(EconomyInfo.getMarketsCount());
+        final ArrayList<MarketAPI> markets = new ArrayList<>(EconomyInfo.getMarketsCount());
         for (MarketAPI market : EconomyInfo.getMarketsCopy()) {
             if (mRegisteredMarkets.contains(market.getId())) {
                 markets.add(market);

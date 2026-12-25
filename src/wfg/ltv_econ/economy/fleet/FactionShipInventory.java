@@ -31,6 +31,7 @@ import wfg.native_ui.util.ArrayMap;
 
 public class FactionShipInventory implements Serializable {
     private final ArrayMap<String, InventoryShip> ships = new ArrayMap<>(4);
+    // TODO replace with ArrayList after update
     final List<ShipProductionOrder> activeQueue = new ArrayList<>();
     final List<PlannedOrder> plannedOrders = new ArrayList<>();
 
@@ -372,7 +373,7 @@ public class FactionShipInventory implements Serializable {
     public final void advanceProduction(int days) {
         if (activeQueue.isEmpty()) return;
         final int activeCount = Math.min(assemblyLines, activeQueue.size());
-        final List<Integer> completedIndices = new ArrayList<>(assemblyLines);
+        final ArrayList<Integer> completedIndices = new ArrayList<>(assemblyLines);
 
         for (int i = 0; i < activeCount; i++) {
             final ShipProductionOrder order = activeQueue.get(i);

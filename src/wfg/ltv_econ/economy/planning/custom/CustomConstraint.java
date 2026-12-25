@@ -14,7 +14,7 @@ public interface CustomConstraint extends CustomGoal {
     List<String> getRequiredObjectiveIds();
 
     public static List<String> getRequiredSegmentIds(List<CustomConstraint> customConstraints) {
-        final List<String> ids = new ArrayList<>();
+        final ArrayList<String> ids = new ArrayList<>();
 
         for (CustomConstraint cc : customConstraints) {
             for (String id : cc.getRequiredSegmentIds()) {
@@ -26,7 +26,7 @@ public interface CustomConstraint extends CustomGoal {
     }
 
     public static List<String> getRequiredObjectiveIds(List<CustomConstraint> customConstraints) {
-        final List<String> ids = new ArrayList<>();
+        final ArrayList<String> ids = new ArrayList<>();
 
         for (CustomConstraint cc : customConstraints) {
             for (String id : cc.getRequiredObjectiveIds()) {

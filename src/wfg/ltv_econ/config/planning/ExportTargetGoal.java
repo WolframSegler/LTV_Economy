@@ -3,13 +3,14 @@ package wfg.ltv_econ.config.planning;
 import static wfg.ltv_econ.constant.strings.LocalizedStrings.*;
 import static wfg.native_ui.util.Globals.settings;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.commons.math4.legacy.optim.linear.LinearConstraint;
 import org.apache.commons.math4.legacy.optim.linear.Relationship;
+import org.apache.commons.math4.legacy.optim.nonlinear.scalar.GoalType;
 
 import com.fs.starfarer.api.graphics.SpriteAPI;
 
@@ -26,19 +27,19 @@ public class ExportTargetGoal implements CustomObjective, CustomConstraint {
     public static final String SERIAL_ID = "export_target";
 
     private final String comID;
-    private final String comName;
-    private double targetAmount;
-    private double penalty;
-    private final String allocationId;
+    private double targetAmount = 0d;
+    private double penalty = 1d;
 
-    public ExportTargetGoal(String comID, String comName) {
+    public static final String createId(final String comID) {
+        return SERIAL_ID + EconomyLoop.KEY + comID;
+    }
+
+    public ExportTargetGoal(String comID) {
         this.comID = comID;
-        this.comName = comName;
-        this.allocationId = SERIAL_ID + EconomyLoop.KEY + comName;
     }
 
     public ObjectiveAllocation allocateVariables(PlanningContext context) {
-        return new ObjectiveAllocation(allocationId, new double[] { penalty });
+        return new ObjectiveAllocation(new double[] { penalty });
     }
 
     public List<LinearConstraint> buildConstraints(VariableLayout layout, PlanningContext context, Map<String, ObjectiveAllocation> objectives) {
@@ -47,13 +48,12 @@ public class ExportTargetGoal implements CustomObjective, CustomConstraint {
         final int T = layout.tierCount;
 
         final Integer c = dense.commodityIndex.get(comID);
-        if (c == null) throw new IllegalArgumentException("Unknown commodity: " + comName);
+        if (c == null) throw new IllegalArgumentException("Unknown commodity: " + comID);
 
-        final ObjectiveAllocation alloc = objectives.get(allocationId);
+        final ObjectiveAllocation alloc = objectives.get(createId(comID));
         final int slackIdx = alloc.startIndex;
 
-        // 1) Soft target: total_production + slack >= targetAmount
-        final double[] coeffsSoft = new double[layout.totalVars];
+        final double[] coeffs = new double[layout.totalVars];
         for (int col = 0; col < dense.columnSize; col++) {
             final int o = dense.columnOutputIndex[col];
             final double base = A[c][o];
@@ -61,37 +61,29 @@ public class ExportTargetGoal implements CustomObjective, CustomConstraint {
 
             final double coeff = base * dense.columnOutputMod[col];
             final int varBase = col * T;
-            for (int t = 0; t < T; t++) coeffsSoft[varBase + t] += coeff;
+            for (int t = 0; t < T; t++) coeffs[varBase + t] += coeff;
         }
-        coeffsSoft[slackIdx] = 1d;
-        final LinearConstraint softConstraint = new LinearConstraint(coeffsSoft, Relationship.GEQ, targetAmount);
+        coeffs[slackIdx] = 1d;
+        final double[] soft = coeffs.clone();
+        soft[slackIdx] = 1d;
 
-        // 2) Hard ceiling: total_production <= globalDemand[c]
-        final double[] coeffsHard = new double[layout.totalVars];
-        for (int col = 0; col < dense.columnSize; col++) {
-            final int o = dense.columnOutputIndex[col];
-            final double base = A[c][o];
-            if (base == 0d) continue;
-
-            final double coeff = base * dense.columnOutputMod[col];
-            final int varBase = col * T;
-            for (int t = 0; t < T; t++) coeffsHard[varBase + t] += coeff;
-        }
-        final LinearConstraint hardConstraint = new LinearConstraint(coeffsHard, Relationship.LEQ, context.globalDemand[c]);
-
-        return Arrays.asList(softConstraint, hardConstraint);
+        return List.of(
+            new LinearConstraint(coeffs, Relationship.LEQ, context.globalDemand[c]), 
+            new LinearConstraint(soft, Relationship.GEQ, targetAmount + context.factionDemand[c])
+        );
     }
 
-    public String getSerializationId() { return SERIAL_ID + EconomyLoop.KEY + comName; }
-    public List<String> getRequiredSegmentIds() { return Collections.emptyList(); }
-    public List<String> getRequiredObjectiveIds() { return Collections.singletonList(allocationId); }
+    public String getSerializationId() { return createId(comID); }
+    public Set<GoalType> getSupportedGoalTypes() { return Set.of(GoalType.MINIMIZE); }
+    public List<String> getRequiredSegmentIds() { return List.of("faction"); }
+    public List<String> getRequiredObjectiveIds() { return Collections.singletonList(createId(comID)); }
 
     @Override
     public List<GoalParameter> getParameters() {
-        return Arrays.asList(
+        return List.of(
             new DoubleParameter(
                 "target", str("uiGoalParamExportTargetAmount"),
-                0d, 50_000d,
+                0d, 10_000d,
                 () -> targetAmount, v -> targetAmount = v
             ),
             new DoubleParameter(

@@ -21,7 +21,7 @@ public final class EconomyOverviewPanel extends AbstractManagementPanel {
 
     @Override
     protected final List<NavButtonDef> getNavButtonDefs() {
-        final List<NavButtonDef> defs = new ArrayList<>();
+        final ArrayList<NavButtonDef> defs = new ArrayList<>();
 
         defs.add(new NavButtonDef(str("uiBtnTitleComFlows"), Keyboard.KEY_Q,
             () -> {

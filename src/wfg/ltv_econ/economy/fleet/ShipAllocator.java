@@ -90,7 +90,7 @@ public class ShipAllocator {
     public static final void allocateShipsForTrade(
         FactionShipInventory inventory, TradeMission mission
     ) {
-        final List<InventoryShip> ships = new ArrayList<>(inventory.getShips().values());
+        final ArrayList<InventoryShip> ships = new ArrayList<>(inventory.getShips().values());
         ships.removeIf(s -> s.getIdle() <= 0);
         allocateShipsForTarget(mission.cargoAmount, mission.fuelAmount, mission.crewAmount, mission.combatPowerTarget,
             Global.getSector().getFaction(inventory.factionID), mission.allocatedShips, ships
@@ -106,7 +106,7 @@ public class ShipAllocator {
     public static final void allocateShipsForPatrol(
         FactionShipInventory inventory, PatrolMission mission, double fleetPoints
     ) {
-        final List<InventoryShip> candidates = new ArrayList<>(inventory.getShips().values());
+        final ArrayList<InventoryShip> candidates = new ArrayList<>(inventory.getShips().values());
         candidates.removeIf(s -> s.getIdle() <= 0);
         allocateShipsForFleetPoints(fleetPoints,
             Global.getSector().getFaction(inventory.factionID), mission.allocatedShips, candidates
@@ -149,7 +149,7 @@ public class ShipAllocator {
         double targetCargo, double targetFuel, double targetCrew, double targetCombat,
         FactionAPI faction, Map<String, Integer> allocation
     ) {
-        final List<InventoryShip> candidates = new ArrayList<>();
+        final ArrayList<InventoryShip> candidates = new ArrayList<>(faction.getKnownShips().size());
         for (String hullId : faction.getKnownShips()) {
             final InventoryShip dummy = new InventoryShip(hullId);
             dummy.addShip(4096);
@@ -170,7 +170,7 @@ public class ShipAllocator {
      * @param allocation the allocation to be populated.
      */
     public static final void allocateShipsForFleetPoints(double fleetPoints, FactionAPI faction, Map<String, Integer> allocation) {
-        final List<InventoryShip> candidates = new ArrayList<>();
+        final ArrayList<InventoryShip> candidates = new ArrayList<>(faction.getKnownShips().size());
         for (String hullId : faction.getKnownShips()) {
             final InventoryShip dummy = new InventoryShip(hullId);
             dummy.addShip(4096);

@@ -3,7 +3,6 @@ package wfg.ltv_econ.economy.fleet;
 import static wfg.native_ui.util.Globals.settings;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
@@ -151,7 +150,7 @@ public class LtvEconFleetRouteManager extends BaseRouteFleetManager implements F
 
 	private final TradeMission pickTradeMission() {
 		final Set<String> excludeList = SharedData.getData().getMarketsWithoutTradeFleetSpawn();
-		final List<TradeMission> missions = new ArrayList<>(EconomyEngine.instance().getActiveMissions());
+		final ArrayList<TradeMission> missions = new ArrayList<>(EconomyEngine.instance().getActiveMissions());
 		final WeightedRandomPicker<TradeMission> missionPicker = new WeightedRandomPicker<>();
 
 		for (TradeMission m : missions) {

@@ -5,7 +5,6 @@ import static wfg.native_ui.util.Globals.settings;
 
 import java.util.ArrayList;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map.Entry;
 
 import org.apache.log4j.Logger;
@@ -90,7 +89,7 @@ public final class IndustryConfigLoader {
 
                 if (isAbstract && useWorkers) throw new IllegalArgumentException("Abstract outputs may not use workers");
 
-                final List<String> marketCondsAllFalse = new ArrayList<>();
+                final ArrayList<String> marketCondsAllFalse = new ArrayList<>();
                 if (outputData.has("ifMarketCondsAllFalse")) {
                     final JSONArray conds = outputData.getJSONArray("ifMarketCondsAllFalse");
                     for (int i = 0; i < conds.length(); i++) {
@@ -98,7 +97,7 @@ public final class IndustryConfigLoader {
                     }
                 }
 
-                final List<String> marketCondsAllTrue = new ArrayList<>();
+                final ArrayList<String> marketCondsAllTrue = new ArrayList<>();
                 if (outputData.has("ifMarketCondsAllTrue")) {
                     final JSONArray conds = outputData.getJSONArray("ifMarketCondsAllTrue");
                     for (int i = 0; i < conds.length(); i++) {
@@ -201,7 +200,7 @@ public final class IndustryConfigLoader {
         try {
         root.put("modVersion", settings.getModManager().getModSpec(LTV_ECON).getVersion());
 
-        final List<JSONObject> industries = new ArrayList<>();
+        final ArrayList<JSONObject> industries = new ArrayList<>();
         for (Entry<String, IndustryConfig> entry : configs.singleEntrySet()) {
             final String indID = entry.getKey();
             final IndustryConfig ind = entry.getValue();
