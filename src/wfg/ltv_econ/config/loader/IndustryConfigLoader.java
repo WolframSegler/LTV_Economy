@@ -164,10 +164,15 @@ public final class IndustryConfigLoader {
         }
         
         }} catch (Exception e) {
-            throw new RuntimeException(
-                "Failed to load industry configuration from " +
-                (isDynamicConfig ? DYNAMIC_CONFIG_PATH : CONFIG_PATH), e
-            );
+            final String msg = "Failed to load industry configuration from " + (isDynamicConfig ? DYNAMIC_CONFIG_PATH : CONFIG_PATH);
+            if (isDynamicConfig) {
+                result.clear();
+                /* causes a config rebuild. */
+                result.put("non_existent_industry", null); 
+                log.warn(msg + ". " + e.toString());
+            } else {
+                throw new RuntimeException(msg, e);
+            }
         }
 
         return result;
