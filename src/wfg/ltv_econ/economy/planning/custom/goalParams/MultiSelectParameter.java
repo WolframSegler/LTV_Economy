@@ -1,6 +1,5 @@
 package wfg.ltv_econ.economy.planning.custom.goalParams;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -36,7 +35,7 @@ public class MultiSelectParameter extends GoalParameter {
     @Override public String getValueAsString() { return String.join(",", getValue()); }
     @Override public void setValueFromString(String s) {
         if (s == null || s.isBlank()) { setValue(new HashSet<>()); return; }
-        setValue(new HashSet<>(Arrays.asList(s.split(","))));
+        setValue(new HashSet<>(List.of(s.split(","))));
     }
     @Override public ParamType getParamType() { return ParamType.MULTI_SELECT; }
 }

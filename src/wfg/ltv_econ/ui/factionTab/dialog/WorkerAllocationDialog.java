@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.apache.commons.math4.legacy.optim.nonlinear.scalar.GoalType;
 import org.apache.log4j.Logger;
@@ -29,6 +30,7 @@ import wfg.ltv_econ.config.loader.PlanConfigLoader;
 import wfg.ltv_econ.constant.UIColors;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
 import wfg.ltv_econ.economy.planning.custom.CustomGoal;
+import wfg.ltv_econ.economy.planning.custom.ObjectiveConfig;
 import wfg.ltv_econ.economy.planning.custom.PiecewiseSegments;
 import wfg.ltv_econ.economy.planning.custom.PiecewiseSegments.PiecewiseSegment;
 import wfg.ltv_econ.economy.planning.custom.goalParams.BooleanParameter;
@@ -368,7 +370,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
                     yCoord += addGoalBtn.getHeight() + pad;
 
                     for (CustomGoal goal : selectedPlan.goals) {
-                        final GoalPanel goalPanel = new GoalPanel(this, goal);
+                        final GoalPanel goalPanel = new GoalPanel(this, goal, selectedPlan.objConfig);
                         content.add(goalPanel).belowLeft(prev, opad);
                         prev = goalPanel;
                         yCoord += goalPanel.getHeight() + opad;
@@ -560,7 +562,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
     }
 
     public static class GoalPanel extends UIContainer implements HasOutline {
-        public GoalPanel(ContentPanel content, CustomGoal goal) {
+        public GoalPanel(ContentPanel content, CustomGoal goal, ObjectiveConfig objective) {
             super(GOAL_PANEL_W, GOAL_PANEL_H);
 
             final LabelAPI title = settings.createLabel(goal.getSerializationId(), Fonts.INSIGNIA_LARGE);
@@ -569,12 +571,25 @@ public final class WorkerAllocationDialog extends DialogPanel {
             final RemoveGoalBtn removeBtn = new RemoveGoalBtn(content, goal);
             add(removeBtn).inTR(hpad, hpad);
 
+            final String types = goal.getSupportedGoalTypes().stream().map(g -> g.toString().substring(0, 3)).collect(Collectors.joining("/"));
+
+            final LabelAPI typeTitle = settings.createLabel(str("uiTitleCustomGoalSupportedTypePrefix"), Fonts.VICTOR_10);
+            final LabelAPI typeValue = settings.createLabel(types, Fonts.ORBITRON_20AA);
+            final float maxW = Math.max(typeTitle.getWidth(), typeValue.getWidth());
+            typeValue.setColor(goal.getSupportedGoalTypes().contains(objective.goal) ? highlight : negative);
+            typeTitle.setAlignment(Alignment.MID);
+            typeValue.setAlignment(Alignment.MID);
+            add(typeTitle).leftOfTop(removeBtn, opad).setWidth(maxW);
+            add(typeValue).belowLeft(typeTitle, 1).setWidth(maxW);
+
             if (goal.getIcon() != null) {
                 final SpriteElement icon = new SpriteElement(28, 28, goal.getIcon(), null, null);
                 add(icon).rightOfMid((UIComponentAPI) title, opad);
             }
 
-            float yStart = opad + title.getHeight();
+            final float typeBlockBottom = hpad + typeTitle.getHeight() + pad + typeValue.getHeight() + pad;
+            final float titleBottom = opad + title.getHeight() + pad;
+            float yStart = Math.max(titleBottom, typeBlockBottom);
             final float settingTitleH = 20f;
             for (GoalParameter param : goal.getParameters()) {
                 final LabelAPI settingTitle = settings.createLabel(param.name, Fonts.DEFAULT_SMALL);
@@ -607,7 +622,7 @@ public final class WorkerAllocationDialog extends DialogPanel {
                 case MULTI_SELECT:
                     final MultiSelectParameter multiParam = (MultiSelectParameter) param;
                     final List<String> multiIds = multiParam.getOptionIds();
-                    final List<String> multiLabels = new ArrayList<>(multiIds.size());
+                    final ArrayList<String> multiLabels = new ArrayList<>(multiIds.size());
                     for (String id : multiIds) multiLabels.add(multiParam.getLabelFor(id));
 
                     final MultiSelect multiPanel = new MultiSelect(GOAL_PANEL_W - opad*2, GOAL_PANEL_H - 25, multiLabels, LayoutMode.VERTICAL);

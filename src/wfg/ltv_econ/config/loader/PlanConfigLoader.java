@@ -4,7 +4,6 @@ import static wfg.ltv_econ.constant.strings.LocalizedStrings.str;
 import static wfg.native_ui.util.Globals.settings;
 
 import java.util.ArrayList;
-import java.util.List;
 
 import org.apache.commons.math4.legacy.optim.nonlinear.scalar.GoalType;
 import org.apache.log4j.Logger;
@@ -132,7 +131,7 @@ public final class PlanConfigLoader {
         final JSONObject root = new JSONObject();
 
         try {
-        final List<JSONObject> plans = new ArrayList<>();
+        final ArrayList<JSONObject> plans = new ArrayList<>();
         for (WorkerAllocationPlan plan : PlanConfig.map.values()) {
             if (!plan.isCustom) continue;
 
@@ -141,7 +140,7 @@ public final class PlanConfigLoader {
             planJson.put("name", plan.name);
             planJson.put("description", plan.description);
 
-            final List<JSONObject> segmentsJson = new ArrayList<>(4);
+            final ArrayList<JSONObject> segmentsJson = new ArrayList<>(4);
             for (PiecewiseSegment seg : plan.segments.segments.values()) {
                 final JSONObject segJson = new JSONObject();
                 segJson.put("id", seg.id);
@@ -155,11 +154,11 @@ public final class PlanConfigLoader {
             objectiveConfigJson.put("goalType", plan.objConfig.goal.name());
             planJson.put("objective_config", objectiveConfigJson);
             
-            final List<JSONObject> goalsJson = new ArrayList<>(8);
+            final ArrayList<JSONObject> goalsJson = new ArrayList<>(8);
             for (CustomGoal goal : plan.goals) {
                 final JSONObject goalJson = new JSONObject();
                 goalJson.put("id", goal.getSerializationId());
-                final List<JSONObject> parametersJson = new ArrayList<>(2);
+                final ArrayList<JSONObject> parametersJson = new ArrayList<>(2);
                 for (GoalParameter param : goal.getParameters()) {
                     final JSONObject paramJson = new JSONObject();
                     paramJson.put("id", param.id);

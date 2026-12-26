@@ -4,7 +4,6 @@ import static wfg.native_ui.util.Globals.settings;
 import static wfg.native_ui.util.UIConstants.*;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Consumer;
 
 import com.fs.starfarer.api.campaign.FactionSpecAPI;
@@ -60,8 +59,8 @@ public final class FactionSelectionDialog extends DockPanel {
             buildUI();
         }
 
-        protected List<FactionSpecAPI> getDataList() {
-            final List<FactionSpecAPI> factions = new ArrayList<>(EconomyConstants.visibleFactions);
+        protected ArrayList<FactionSpecAPI> getDataList() {
+            final ArrayList<FactionSpecAPI> factions = new ArrayList<>(EconomyConstants.visibleFactions);
             factions.add(settings.getFactionSpec(Factions.PLAYER));
             return factions;
         }

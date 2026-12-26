@@ -12,6 +12,7 @@ import com.fs.starfarer.api.impl.campaign.ids.Submarkets;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
 import wfg.ltv_econ.constant.CommoditiesID;
+import wfg.ltv_econ.constant.SubmarketsID;
 import wfg.ltv_econ.economy.commodity.CommodityCell;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
 import wfg.ltv_econ.economy.market.MarketPopulationData;
@@ -29,6 +30,8 @@ public class ExpandShipyardsPolicy extends MarketPolicy {
         removeStored(data.market, Commodities.SUPPLIES, SUPPLIES_COST);
         removeStored(data.market, Commodities.HEAVY_MACHINERY, HEAVY_MACHINERY_COST);
         removeStored(data.market, CommoditiesID.STRUCTURAL_COMPONENTS, STRUCTURAL_COMPONENTS_COST);
+
+        data.market.getSubmarket(SubmarketsID.STOCKPILES).getPlugin().updateCargoPrePlayerInteraction();
     }
 
     public void unapply(MarketPopulationData data) {

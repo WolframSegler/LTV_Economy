@@ -6,7 +6,7 @@ import static wfg.native_ui.util.UIConstants.*;
 
 import org.lwjgl.opengl.GL11;
 import java.awt.Color;
-import java.util.List;
+import java.util.ArrayList;
 
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.graphics.SpriteAPI;
@@ -73,7 +73,7 @@ public final class BalancerChangesPanel extends UIContainer implements UIBuildab
             new ColumnData(str("uiTableColony"), nameW, null, true, false, false, -1)
         );
 
-        final List<IndustryChange> changes = mState.changes();
+        final ArrayList<IndustryChange> changes = mState.changes();
         for (int changeIdx = 0; changeIdx < changes.size(); changeIdx++) {
             final IndustryChange change = changes.get(changeIdx);
 

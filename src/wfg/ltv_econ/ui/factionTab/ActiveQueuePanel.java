@@ -48,7 +48,7 @@ public final class ActiveQueuePanel extends UIContainer implements UIBuildableAP
         super(w, h);
 
         interaction.onClicked = (panel, isLeftClick) -> {
-            grid.clearSelection();
+            if (grid != null) grid.clearSelection();
         };
 
         buildUI();

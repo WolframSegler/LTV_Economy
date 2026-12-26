@@ -67,7 +67,7 @@ public final class IndustryBalancer {
         private volatile Throwable mFailure = null;
         private volatile boolean sigStop = false;
         private volatile List<CommoditySlack> topSlack = List.of();
-        private final List<IndustryChange> changes = new ArrayList<>();
+        private final ArrayList<IndustryChange> changes = new ArrayList<>();
 
         public final BalancerStatus status() { return status; }
         public final int iteration() { return iteration; }
@@ -78,7 +78,7 @@ public final class IndustryBalancer {
         public final Throwable failure() { return mFailure; }
         public final void sigstop() { sigStop = true; }
 
-        public final List<IndustryChange> changes() {
+        public final ArrayList<IndustryChange> changes() {
             if (status == BalancerStatus.RUNNING) throw new IllegalStateException("Cannot view changes while the balancer is running");
             return changes;
         }
@@ -145,7 +145,7 @@ public final class IndustryBalancer {
         if (!includePlayerColonies) markets.removeIf(MarketAPI::isPlayerOwned);
 
         final double[][] A = ProductionMatrix.getMatrix();
-        final List<String> outputPairs = ProductionMatrix.getIndustryOutputPairs();
+        final ArrayList<String> outputPairs = ProductionMatrix.getIndustryOutputPairs();
         final Set<Long> visited = new HashSet<>();
 
         for (int iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
@@ -338,10 +338,10 @@ public final class IndustryBalancer {
     }
 
     private static final void sortCandidates(
-        final List<IndustryCandidate> candidates, final double[] slack,
+        final ArrayList<IndustryCandidate> candidates, final double[] slack,
         final FeasibilityResult result, final double[][] A
     ) {
-        final List<String> pairs = ProductionMatrix.getIndustryOutputPairs();
+        final ArrayList<String> pairs = ProductionMatrix.getIndustryOutputPairs();
         final int n = candidates.size();
         final double[] scores = new double[n];
 
@@ -351,7 +351,7 @@ public final class IndustryBalancer {
         for (int i = 0; i < n; i++) indices[i] = i;
         Arrays.sort(indices, (a, b) -> Double.compare(scores[b], scores[a]));
 
-        final List<IndustryCandidate> sorted = new ArrayList<>(n);
+        final ArrayList<IndustryCandidate> sorted = new ArrayList<>(n);
         for (int i : indices) sorted.add(candidates.get(i));
         candidates.clear();
         candidates.addAll(sorted);
@@ -359,7 +359,7 @@ public final class IndustryBalancer {
 
     private static final double scoreCandidate(
         final IndustryCandidate move, final double[] slack, final FeasibilityResult result,
-        final double[][] A, final List<String> pairs
+        final double[][] A, final ArrayList<String> pairs
     ) {
         final double spare = spareWorkersAt(move.market(), result.assignments());
         final Industry ind = move.industry();
@@ -439,7 +439,7 @@ public final class IndustryBalancer {
     }
 
     private static final List<CommoditySlack> topSlackCommodities(final double[] slack, final int n) {
-        final List<String> ids = ProductionMatrix.getWorkerRelatedCommodityIDs();
+        final ArrayList<String> ids = ProductionMatrix.getWorkerRelatedCommodityIDs();
         return IntStream.range(0, slack.length)
             .filter(c -> slack[c] > SLACK_TOLERANCE).boxed()
             .sorted((a, b) -> Double.compare(slack[b], slack[a]))
@@ -468,7 +468,7 @@ public final class IndustryBalancer {
         long h = FNV_OFFSET;
 
         for (final MarketAPI market : markets) {
-            final List<String> specIds = new ArrayList<>();
+            final ArrayList<String> specIds = new ArrayList<>();
             for (final Industry ind : market.getIndustries()) {
                 final IndustrySpecAPI spec = ind.getSpec();
                 if (!workerIndustries.contains(IndustryConfigManager.getBaseIndIDifNoConfig(spec))) continue;

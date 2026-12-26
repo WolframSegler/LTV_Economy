@@ -4,7 +4,6 @@ import static wfg.ltv_econ.constant.strings.LocalizedStrings.*;
 import static wfg.native_ui.util.UIConstants.*;
 
 import java.util.ArrayList;
-import java.util.List;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CargoAPI;
@@ -122,7 +121,7 @@ public final class TransferToFactionInventoryDialog extends DialogPanel {
     }
 
     private static final float getBonusXpFraction(final ShipVariantAPI variant) {
-        final List<String> sModIds = new ArrayList<>(variant.getSMods());
+        final ArrayList<String> sModIds = new ArrayList<>(variant.getSMods());
         sModIds.addAll(variant.getSModdedBuiltIns());
 
         float totalFraction = 0f;

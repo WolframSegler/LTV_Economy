@@ -1,7 +1,6 @@
 package wfg.ltv_econ.config;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
 import wfg.ltv_econ.config.loader.EventConfigLoader;
@@ -16,7 +15,7 @@ public final class EventConfig {
         EventConfigLoader.loadConfig();
     }
     
-    public static final List<EventSpec> getEventsCopy() {
+    public static final ArrayList<EventSpec> getEventsCopy() {
         return new ArrayList<>(map.values());
     }
 
@@ -26,6 +25,6 @@ public final class EventConfig {
         public Class<? extends MarketEvent> marketEventClass; 
         public String iconPath;
         public String description;
-        public final List<String> tags = new ArrayList<>();
+        public final ArrayList<String> tags = new ArrayList<>();
     }
 }

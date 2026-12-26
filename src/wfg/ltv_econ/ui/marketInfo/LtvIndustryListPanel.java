@@ -102,7 +102,7 @@ public final class LtvIndustryListPanel extends UIContainer implements UIBuildab
 	public void buildUI() {
 		clearChildren();
 
-		final List<Industry> industries = WorkerRegistry.getVisibleIndustries(mMarket);
+		final ArrayList<Industry> industries = WorkerRegistry.getVisibleIndustries(mMarket);
         final List<ConstructionQueueItem> queuedIndustries = mMarket.getConstructionQueue().getItems();
 		Collections.sort(industries, indComparator);
 	

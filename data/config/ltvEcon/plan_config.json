@@ -1,62 +1,80 @@
 {
     "worker_allocation_plans": [
         {
-            "id": "Self-Sufficiency",
+            "id": "self_sufficiency",
             "nameKey": "workerPlanSelfSufficiencyTitle",
             "descKey": "workerPlanSelfSufficiencyDesc",
-            "goals": [
-                {
-                    "id": "faction_demand_coverage",
-                    "params": [{
-                        "id": "penalty",
-                        "value": "3000.0"
-                    }]
-                },
-                {
-                    "id": "profit_export",
-                    "params": [
-                        {
-                            "id": "metric",
-                            "value": "BASE_VALUE"
-                        },
-                        {
-                            "id": "weight",
-                            "value": "0.0"
-                        },
-                        {
-                            "id": "targetFraction",
-                            "value": "1.0"
-                        },
-                        {
-                            "id": "penalty",
-                            "value": "100.0"
-                        }
-                    ]
-                }
-            ],
             "objective_config": {
                 "goalType": "MINIMIZE",
                 "maxIter": 10000
             },
             "segments": [
                 {
-                    "cost": 0.04,
+                    "cost": 0.2,
                     "id": "local"
                 },
                 {
-                    "cost": 0.2,
+                    "cost": 1,
                     "id": "faction"
+                }
+            ],
+            "goals": [
+                {
+                    "id": "faction_demand_coverage",
+                    "params": [
+                        {
+                            "id": "grossPenalty",
+                            "value": "10.0"
+                        },
+                        {
+                            "id": "netPenalty",
+                            "value": "0.5"
+                        },
+                        {
+                            "id": "buffer",
+                            "value": "0.05"
+                        }
+                    ]
                 },
                 {
-                    "cost": 1,
-                    "id": "global"
+                    "id": "profit_export",
+                    "params": [
+                        {
+                            "id": "metric",
+                            "value": "ROVC"
+                        },
+                        {
+                            "id": "weight",
+                            "value": "0.4"
+                        },
+                        {
+                            "id": "targetFraction",
+                            "value": "0.3"
+                        },
+                        {
+                            "id": "penalty",
+                            "value": "1.0"
+                        },
+                        {
+                            "id": "densityStrength",
+                            "value": "0.75"
+                        }
+                    ]
                 }
             ]
         },
         {
-            "id": "Max Profit",
+            "id": "max_profit",
             "nameKey": "workerPlanMaxProfitTitle",
             "descKey": "workerPlanMaxProfitDesc",
+            "objective_config": {
+                "goalType": "MINIMIZE",
+                "maxIter": 10000
+            },
+            "segments": [{
+                "cost": 1,
+                "id": "faction"
+            }],
             "goals": [{
                 "id": "profit_export",
                 "params": [
@@ -66,36 +84,22 @@
                     },
                     {
                         "id": "weight",
-                        "value": "0.5"
+                        "value": "0.6"
                     },
                     {
                         "id": "targetFraction",
-                        "value": "1.0"
+                        "value": "0.9"
                     },
                     {
                         "id": "penalty",
-                        "value": "2000.0"
+                        "value": "4.0"
+                    },
+                    {
+                        "id": "densityStrength",
+                        "value": "0.7"
                     }
                 ]
-            }],
-            "objective_config": {
-                "goalType": "MINIMIZE",
-                "maxIter": 10000
-            },
-            "segments": [
-                {
-                    "cost": 0.04,
-                    "id": "local"
-                },
-                {
-                    "cost": 1,
-                    "id": "global"
-                },
-                {
-                    "cost": 0.2,
-                    "id": "faction"
-                }
-            ]
+            }]
         }
     ]
 }

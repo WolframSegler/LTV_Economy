@@ -6,14 +6,7 @@ public class PiecewiseSegments {
     public final LinkedHashMap<String, PiecewiseSegment> segments = new LinkedHashMap<>(4);
     
     public final double[] getAsArray() {
-        final double[] costs = new double[segments.size()];
-
-        int idx = 0;
-        for (PiecewiseSegment segment : segments.values()) {
-            costs[idx] = segment.cost;
-        }
-
-        return costs;
+        return segments.values().stream().mapToDouble(s -> s.cost).toArray();
     }
     public final int size() { return segments.size(); }
     public final PiecewiseSegment get(String label) { return segments.get(label); }

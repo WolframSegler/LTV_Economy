@@ -5,7 +5,6 @@ import static wfg.native_ui.util.UIConstants.opad;
 import java.util.List;
 
 import com.fs.starfarer.api.EveryFrameScript;
-import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.PositionAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.ui.UIComponentAPI;
@@ -32,10 +31,7 @@ public class TpPostModRemover implements EveryFrameScript {
     }
 
     public void advance(float var1) {
-        if (lastComp == null) { isDone = true; return;}
-
-        if(tp.getPrev() instanceof LabelAPI label){
-        if(!label.getText().contains("Per unit prices assume")) return;
+        if (lastComp == null) { isDone = true; return; }
 
         final UIPanelAPI panel = (UIPanelAPI) RolfLectionUtil.getMethodAndInvokeDirectly(
             "getPanel", tp
@@ -61,9 +57,8 @@ public class TpPostModRemover implements EveryFrameScript {
         pos.inBL(prevX - currX, Math.max(prevY - currY, 30));
         
         isDone = true;
-        }
     }
 
-    public boolean isDone() { return isDone;}
-    public boolean runWhilePaused() { return true;}
+    public boolean isDone() { return isDone; }
+    public boolean runWhilePaused() { return true; }
 }

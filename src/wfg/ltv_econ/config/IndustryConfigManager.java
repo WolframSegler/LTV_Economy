@@ -338,7 +338,7 @@ public final class IndustryConfigManager {
             .equals(IndustryConfigLoader.getDynamicConfigVersion());
 
         // 1) Check that every existing spec has a config
-        for (String indId : EconomyConstants.industryIDs) {
+        for (final String indId : EconomyConstants.industryIDs) {
             final String baseIndId = getBaseIndustryID(indId);
 
             if (!dynamic_config.containsKey(indId) &&
@@ -352,7 +352,7 @@ public final class IndustryConfigManager {
 
         // 2) Check that dynamic configs don’t reference missing industries
         if (allIndustriesHaveConfig) {
-            for (String cfgId : dynamic_config.keySet()) {
+            for (final String cfgId : dynamic_config.keySet()) {
                 if (!EconomyConstants.industryIDs.contains(cfgId)) {
                     allIndustriesHaveConfig = false;
                     break;
@@ -407,7 +407,7 @@ public final class IndustryConfigManager {
             }
             
             if (ind1 != null && ind2 != null) {
-                final List<String> outputs = new ArrayList<>(6);
+                final ArrayList<String> outputs = new ArrayList<>(6);
                 final Set<String> illegalOutputs = new HashSet<>(6);
     
                 for (MutableCommodityQuantity mutable : ind1.getAllSupply()) {

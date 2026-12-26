@@ -45,7 +45,7 @@ public class FleetFactoryHelpers {
         fData.setOnlySyncMemberLists(true);
         Misc.getSalvageSeed(fleet);
 
-        final List<ShipHullSpecAPI> selection = new ArrayList<>();
+        final ArrayList<ShipHullSpecAPI> selection = new ArrayList<>();
         if (targetShips == -1) {
             for (Map.Entry<String, Integer> e : allocatedShips.singleEntrySet()) {
                 final ShipHullSpecAPI spec = settings.getHullSpec(e.getKey());

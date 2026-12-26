@@ -1,3 +1,14 @@
+Version 0.5.3-beta | SAVE COMPATIBLE
+- Switched to NativeUI v0.5.3, previous versions won't work.
+- The effects of wages on the population are now proportional to the employment rate.
+- Fixed bug causing duplicate scripts.
+- Replaced more AI slop posters.
+- Fixed infinite numbers bug inside TradeMission. (reported by BaneOfOrion and GaiusCassius)
+- Tooltip text formatting issues. (reported by Hunter20nov)
+- clicking on ActiveQueue and PlannedOrdersPanels without owning any colonies no longer crashes. (reported by Hunter20nov)
+- Fixed bugs inside the worker allocators.
+- Improved FactionDemandCoverageGoal to have a local tier and use relative slack.
+
 Version 0.5.2-beta | SAVE COMPATIBLE
 - Added tooltip to industry balancer changes table rows.
 - Fixed crashes caused by dynamic config generation and industry config initialization.

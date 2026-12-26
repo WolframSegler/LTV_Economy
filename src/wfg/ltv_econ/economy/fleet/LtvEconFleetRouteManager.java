@@ -3,7 +3,6 @@ package wfg.ltv_econ.economy.fleet;
 import static wfg.native_ui.util.Globals.settings;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
@@ -14,9 +13,11 @@ import com.fs.starfarer.api.campaign.BattleAPI;
 import com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.CargoAPI;
+import com.fs.starfarer.api.campaign.FleetDataAPI;
 import com.fs.starfarer.api.campaign.StarSystemAPI;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.listeners.FleetEventListener;
+import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.impl.campaign.command.WarSimScript.LocationDanger;
 import com.fs.starfarer.api.impl.campaign.econ.ShippingDisruption;
 import com.fs.starfarer.api.impl.campaign.fleets.BaseRouteFleetManager;
@@ -40,6 +41,7 @@ import com.fs.starfarer.api.util.WeightedRandomPicker;
 
 import wfg.ltv_econ.config.EconConfig;
 import wfg.ltv_econ.economy.commodity.CommodityCell;
+import wfg.ltv_econ.economy.commodity.CommodityDomain;
 import wfg.ltv_econ.economy.commodity.TradeCom;
 import wfg.ltv_econ.economy.engine.EconomyEngine;
 import wfg.ltv_econ.economy.fleet.TradeMission.MissionStatus;
@@ -148,7 +150,7 @@ public class LtvEconFleetRouteManager extends BaseRouteFleetManager implements F
 
 	private final TradeMission pickTradeMission() {
 		final Set<String> excludeList = SharedData.getData().getMarketsWithoutTradeFleetSpawn();
-		final List<TradeMission> missions = new ArrayList<>(EconomyEngine.instance().getActiveMissions());
+		final ArrayList<TradeMission> missions = new ArrayList<>(EconomyEngine.instance().getActiveMissions());
 		final WeightedRandomPicker<TradeMission> missionPicker = new WeightedRandomPicker<>();
 
 		for (TradeMission m : missions) {
@@ -172,7 +174,7 @@ public class LtvEconFleetRouteManager extends BaseRouteFleetManager implements F
 		if (mission.src == null || mission.dest == null) return true;
 
 		if (!mission.smuggling) {
-			if (!mission.src.hasSpaceport() || !mission.dest.hasSpaceport()) {
+			if (!CommodityDomain.canBeAnExporter(mission.src) || !CommodityDomain.canBeAnImporter(mission.dest)) {
 				mission.status = MissionStatus.CANCELLED;
 			} else if (mission.src.getFaction().isHostileTo(mission.dest.getFaction())) {
 				mission.status = MissionStatus.CANCELLED;
@@ -276,9 +278,9 @@ public class LtvEconFleetRouteManager extends BaseRouteFleetManager implements F
 		if (mission == null) return;
 
 		final CargoAPI cargo = fleet.getCargo();
-		final float cargoRemainingRatio = (cargo.getMaxCapacity() / mission.cargoAmount) / mission.spawnedFleetCargoCapRatio;
-		final float fuelRemainingRatio = (cargo.getMaxFuel() / mission.fuelAmount) / mission.spawnedFleetFuelCapRatio;
-		final float crewRemainingRatio = (cargo.getFreeCrewSpace() / mission.crewAmount) / mission.spawnedFleetCrewCapRatio;
+        final float cargoRemainingRatio = remainingCapacityRatio(cargo.getMaxCapacity(), mission.cargoAmount, mission.spawnedFleetCargoCapRatio);
+        final float fuelRemainingRatio = remainingCapacityRatio(cargo.getMaxFuel(), mission.fuelAmount, mission.spawnedFleetFuelCapRatio);
+        final float crewRemainingRatio = remainingCapacityRatio(getMaxMissionCrewCapacity(cargo), mission.crewAmount, mission.spawnedFleetCrewCapRatio);
 		mission.setSpawnedFleetCapRatios(cargo);
 
 		final EconomyEngine engine = EconomyEngine.instance();
@@ -351,6 +353,25 @@ public class LtvEconFleetRouteManager extends BaseRouteFleetManager implements F
 			ShippingDisruption.getDisruption(mission.src).notifyDisrupted(ShippingDisruption.ACCESS_LOSS_DURATION);
 		}
 	}
+
+    private static final float remainingCapacityRatio(float capacity, float plannedAmount, float spawnedCapRatio) {
+        if (plannedAmount <= 0f) return 1f;
+        if (!(spawnedCapRatio > 0f)) return 0f;
+        final float cur = Math.max(0f, capacity) / plannedAmount;
+        return cur / spawnedCapRatio;
+    }
+
+    private static final float getMaxMissionCrewCapacity(final CargoAPI cargo) {
+        final FleetDataAPI data = cargo.getFleetData();
+        if (data == null) return 0f;
+
+        float total = 0f;
+        for (final FleetMemberAPI member : data.getMembersListCopy()) {
+            if (member.isMothballed()) continue;
+            total += member.getMaxCrew() - member.getMinCrew();
+        }
+        return Math.max(0f, total);
+    }
 
 	public final void reportAboutToBeDespawnedByRouteManager(RouteData route) {}
 }

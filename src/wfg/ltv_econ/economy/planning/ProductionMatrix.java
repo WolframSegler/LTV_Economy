@@ -5,7 +5,6 @@ import static wfg.native_ui.util.Globals.settings;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -25,49 +24,49 @@ import wfg.native_ui.util.ArrayMap;
 public final class ProductionMatrix {
     private ProductionMatrix() {};
     
-    private static double[][] STATIC_MATRIX;
-    private static ArrayList<String> STATIC_WORKER_COMMODITIES;
-    private static ArrayList<String> STATIC_WORKER_INDUSTRIES;
-    private static ArrayList<String> STATIC_INDUSTRY_OUTPUT_PAIRS;
-    private static Map<String, Integer> INDUSTRY_OUTPUT_PAIR_TO_COLUMN;
+    private static double[][] sMatrix;
+    private static ArrayList<String> sWorkerCommodities;
+    private static ArrayList<String> sWorkerIndustries;
+    private static ArrayList<String> sIndustryOutputPairs;
+    private static Map<String, Integer> sIndustryOutputPairToColumn;
 
     public static final synchronized double[][] getMatrix() {
-        if (STATIC_MATRIX == null) buildMatrix();
-        return STATIC_MATRIX;
+        if (sMatrix == null) buildMatrix();
+        return sMatrix;
     }
 
     public static final synchronized ArrayList<String> getIndustryOutputPairs() {
-        if (STATIC_INDUSTRY_OUTPUT_PAIRS == null) buildMatrix();
-        return STATIC_INDUSTRY_OUTPUT_PAIRS;
+        if (sIndustryOutputPairs == null) buildMatrix();
+        return sIndustryOutputPairs;
     }
 
     public static final synchronized ArrayList<String> getWorkerRelatedCommodityIDs() {
-        if (STATIC_WORKER_COMMODITIES == null) buildWorkerRelatedCommodityIDs();
-        return STATIC_WORKER_COMMODITIES;
+        if (sWorkerCommodities == null) buildWorkerRelatedCommodityIDs();
+        return sWorkerCommodities;
     }
 
     public static final synchronized ArrayList<String> getWorkerIndustries() {
-        if (STATIC_WORKER_INDUSTRIES == null) buildWorkerDependentIndustries();
-        return STATIC_WORKER_INDUSTRIES;
+        if (sWorkerIndustries == null) buildWorkerDependentIndustries();
+        return sWorkerIndustries;
     }
 
     public static final synchronized Map<String, Integer> getIndOutputPairToColumnMap() {
-        if (INDUSTRY_OUTPUT_PAIR_TO_COLUMN == null) buildMatrix();
-        return INDUSTRY_OUTPUT_PAIR_TO_COLUMN;
+        if (sIndustryOutputPairToColumn == null) buildMatrix();
+        return sIndustryOutputPairToColumn;
     }
 
     public static final void invalidate() {
-        STATIC_MATRIX = null;
-        STATIC_INDUSTRY_OUTPUT_PAIRS = null;
-        STATIC_WORKER_COMMODITIES = null;
-        INDUSTRY_OUTPUT_PAIR_TO_COLUMN = null;
-        STATIC_WORKER_INDUSTRIES = null;
+        sMatrix = null;
+        sIndustryOutputPairs = null;
+        sWorkerCommodities = null;
+        sIndustryOutputPairToColumn = null;
+        sWorkerIndustries = null;
     }
 
     public static void logProductionMatrix() {
         final double[][] A = getMatrix();
-        final List<String> industryOutputs = getIndustryOutputPairs();
-        final List<String> coms = getWorkerRelatedCommodityIDs();
+        final ArrayList<String> industryOutputs = getIndustryOutputPairs();
+        final ArrayList<String> coms = getWorkerRelatedCommodityIDs();
         final int O = industryOutputs.size();
         final int C = coms.size();
 
@@ -113,7 +112,7 @@ public final class ProductionMatrix {
         final ArrayList<String> commodities = getWorkerRelatedCommodityIDs();
         final ArrayList<String> industries = getWorkerIndustries();
 
-        STATIC_INDUSTRY_OUTPUT_PAIRS = new ArrayList<>();
+        sIndustryOutputPairs = new ArrayList<>();
         for (final String indID : industries) {
             final Map<String, BaseIO> outputs = IndustryIOs.getBaseIOs(indID);
             final IndustryConfig indCfg = IndustryConfigManager.getIndConfig(indID);
@@ -121,11 +120,11 @@ public final class ProductionMatrix {
             for (final String outputID : outputs.keySet()) {
                 if (!indCfg.outputs.get(outputID).usesWorkers) continue;
                 if (!isNetProductive(indID, outputID)) continue;
-                STATIC_INDUSTRY_OUTPUT_PAIRS.add(indID + EconomyLoop.KEY + outputID);
+                sIndustryOutputPairs.add(indID + EconomyLoop.KEY + outputID);
             }
         }
 
-        final double[][] A = new double[commodities.size()][STATIC_INDUSTRY_OUTPUT_PAIRS.size()];
+        final double[][] A = new double[commodities.size()][sIndustryOutputPairs.size()];
 
         int colIndex = 0;
         for (final String indID : industries) {
@@ -151,19 +150,19 @@ public final class ProductionMatrix {
             }
         }
 
-        final int size = STATIC_INDUSTRY_OUTPUT_PAIRS.size();
-        INDUSTRY_OUTPUT_PAIR_TO_COLUMN = new ArrayMap<>(size);
+        final int size = sIndustryOutputPairs.size();
+        sIndustryOutputPairToColumn = new ArrayMap<>(size);
         for (int i = 0; i < size; i++) {
-            INDUSTRY_OUTPUT_PAIR_TO_COLUMN.put(STATIC_INDUSTRY_OUTPUT_PAIRS.get(i), i);
+            sIndustryOutputPairToColumn.put(sIndustryOutputPairs.get(i), i);
         }
 
-        STATIC_MATRIX = A;
+        sMatrix = A;
     }
 
     private static final void buildWorkerRelatedCommodityIDs() {
-        STATIC_WORKER_COMMODITIES = new ArrayList<>(EconomyConstants.econCommodityIDs);
+        sWorkerCommodities = new ArrayList<>(EconomyConstants.econCommodityIDs);
 
-        final Iterator<String> commodities = STATIC_WORKER_COMMODITIES.iterator();
+        final Iterator<String> commodities = sWorkerCommodities.iterator();
         while (commodities.hasNext()) {
             final String com = commodities.next();
             boolean relevant = false;
@@ -194,6 +193,6 @@ public final class ProductionMatrix {
                 }
             }
         }
-        STATIC_WORKER_INDUSTRIES = new ArrayList<>(industrySet);
+        sWorkerIndustries = new ArrayList<>(industrySet);
     }
 }

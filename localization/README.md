@@ -23,7 +23,6 @@ Each language has its own `data/` folder with the exact same file structure, but
 - Run `diff` to see exactly what changed compared to the cutoff date.
 
 ```bash
-# For Chinese
 git diff HEAD@{2026-06-01} -- data/ > source_changes.diff
 ```
 
@@ -44,7 +43,7 @@ git diff HEAD@{2026-06-01} -- data/ > source_changes.diff
 ## Distribution
 
 - Create a copy of the English mod.
-- For each language, merge the translated `data/` from `localization_folder/<lang>/data/` **with** the English `data/` in that ZIP, replacing all translated files.
+- For each language, merge the translated `data/` from `localization/<lang>/data/` **with** the English `data/` in that ZIP, replacing all translated files.
 - Rename the ZIP file accordingly.
 
 <br>

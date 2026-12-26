@@ -69,7 +69,7 @@ public final class IndustryIOs {
     /**
      * Map(inputID, List(outputID))
      */
-    private static final ArrayMap<String, List<String>> inputToOutput = new ArrayMap<>(EconomyConstants.econCommodityIDs.size());
+    private static final ArrayMap<String, ArrayList<String>> inputToOutput = new ArrayMap<>(EconomyConstants.econCommodityIDs.size());
 
     // Map<commodityID, Set<industryID>>
     private static final ArrayMap<String, Set<String>> inputToInd = new ArrayMap<>(EconomyConstants.econCommodityIDs.size());
@@ -169,7 +169,7 @@ public final class IndustryIOs {
     private static final void registerInLookupMaps(String indID, String outputID, ArrayMap<String, Float> inputs) {
         outputToInd.computeIfAbsent(outputID, k -> new HashSet<>()).add(indID);
         for (String inputID : inputs.keySet()) {
-            final List<String> outputs = inputToOutput.computeIfAbsent(inputID, k -> new ArrayList<>());
+            final ArrayList<String> outputs = inputToOutput.computeIfAbsent(inputID, k -> new ArrayList<>());
             if (!outputs.contains(outputID)) outputs.add(outputID);
             inputToInd.computeIfAbsent(inputID, k -> new HashSet<>()).add(indID);
         }
@@ -626,20 +626,20 @@ public final class IndustryIOs {
      * Retrieves the real Industry instance from a market that matches any of the given base IDs.
      *
      * @param market the market to search for industries
-     * @param baseIDList a list of base industry IDs to match against
+     * @param baseIdList a list of base industry IDs to match against
      * @return the first Industry in the market whose base ID is in baseIDList
      * @throws IllegalStateException if no matching industry is found in the market
      */
-    public static Industry getRealIndustryFromBaseID(MarketAPI market, List<String> baseIDList) {
+    public static Industry getRealIndustryFromBaseID(MarketAPI market, List<String> baseIdList) {
         for (Industry ind : market.getIndustries()) {
             final String realBaseID = IndustryConfigManager.getBaseIndIDifNoConfig(ind.getSpec());
-            for (String baseID : baseIDList) {
+            for (String baseID : baseIdList) {
                 if (realBaseID.equals(baseID)) return ind;
             }
         }
         throw new IllegalStateException(
             "Expected market '" + market.getId() + "' to contain an industry with baseID '"
-            + baseIDList.toString() + "', but none was found."
+            + baseIdList.toString() + "', but none was found."
         );
     }
 

@@ -16,6 +16,7 @@ Content details related to the mod can be found on [the fractalsoftworks forums]
 - <a href="https://fractalsoftworks.com/forum/index.php?topic=28273.0">Astral Ascension</a>
 - <a href="https://fractalsoftworks.com/forum/index.php?topic=26307.0">Ashes of The Domain</a>
 - <a href="https://fractalsoftworks.com/forum/index.php?topic=26969.0">Starpocalypse Revengeance</a>
+- <a href="https://fractalsoftworks.com/forum/index.php?topic=20836.0">Stellar Networks</a>
 
 
 ## For Other Modders
@@ -95,7 +96,6 @@ Warning by Amazona Adorada from <a href="https://thenounproject.com/browse/icons
 ## AI Generated Assets
 
 <ul>
-    <li>graphics/policies/urban_renewal_initiative.png</li>
     <li>graphics/policies/convergence_festival.png</li>
     <li>graphics/policies/expand_the_yards.png</li>
     <li>graphics/icons/cargo/components_light.png</li>

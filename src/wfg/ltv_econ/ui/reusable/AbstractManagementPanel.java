@@ -25,7 +25,7 @@ public abstract class AbstractManagementPanel extends UIContainer implements UIB
     protected static final int OPTIONS_PANEL_W = 200;
     protected static final int CONTENT_PANEL_W = MAIN_PANEL_W - OPTIONS_PANEL_W - hpad;
 
-    protected final List<Button> navButtons = new ArrayList<>();
+    protected final ArrayList<Button> navButtons = new ArrayList<>();
     protected UIContainerAPI contentPanel;
     protected UIContainerAPI optionsPanel;
     protected Button firstButton;

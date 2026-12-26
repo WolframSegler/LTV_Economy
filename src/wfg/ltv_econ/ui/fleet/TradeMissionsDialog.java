@@ -92,7 +92,7 @@ public final class TradeMissionsDialog extends DockPanel {
                 ? engine.getActiveMissions()
                 : engine.getPastMissions();
 
-            final List<TradeMission> filtered = new ArrayList<>();
+            final ArrayList<TradeMission> filtered = new ArrayList<>();
             for (TradeMission m : missions) {
                 if (marketRelevantOnly && market != null && market != m.src && market != m.dest) continue;
                 if (TradeFilters.hideVirtualFleets && m.spawnedFleetFinishedJob) continue;
