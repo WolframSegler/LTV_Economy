@@ -575,11 +575,12 @@ public final class WorkerAllocationDialog extends DialogPanel {
 
             final LabelAPI typeTitle = settings.createLabel(str("uiTitleCustomGoalSupportedTypePrefix"), Fonts.VICTOR_10);
             final LabelAPI typeValue = settings.createLabel(types, Fonts.ORBITRON_20AA);
+            final float maxW = Math.max(typeTitle.getWidth(), typeValue.getWidth());
             typeValue.setColor(goal.getSupportedGoalTypes().contains(objective.goal) ? highlight : negative);
             typeTitle.setAlignment(Alignment.MID);
             typeValue.setAlignment(Alignment.MID);
-            add(typeValue).leftOfTop(removeBtn, opad);
-            add(typeTitle).leftOfTop(typeValue, pad);
+            add(typeTitle).leftOfTop(removeBtn, opad).setWidth(maxW);
+            add(typeValue).belowLeft(typeTitle, 1).setWidth(maxW);
 
             if (goal.getIcon() != null) {
                 final SpriteElement icon = new SpriteElement(28, 28, goal.getIcon(), null, null);

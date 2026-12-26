@@ -270,6 +270,7 @@ public class EconomyLoop {
         final ArrayList<String> industryOutputPairs = ProductionMatrix.getIndustryOutputPairs();
 
         reg.resetWorkersAssignedByMarket(markets);
+        engine.mComDomains.values().parallelStream().forEach(CommodityDomain::update);
 
         final ArrayMap<MarketAPI, float[]> assignedWorkersPerMarket = WorkforceAllocator
             .computeWorkerAllocationCustom(markets, industryOutputPairs, plan);

@@ -1,7 +1,6 @@
 package wfg.ltv_econ.config.planning;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -27,11 +26,6 @@ public class HardAutarkyConstraint implements CustomConstraint {
         final int T = layout.tierCount;
         final int C = context.commodityCount;
 
-        final List<Integer> tierIndices = new ArrayList<>();
-        for (String label : getRequiredSegmentIds()) {
-            tierIndices.add(context.segments.indexOf(label));
-        }
-
         final List<LinearConstraint> constraints = new ArrayList<>();
 
         for (int c = 0; c < C; c++) {
@@ -44,9 +38,7 @@ public class HardAutarkyConstraint implements CustomConstraint {
 
                 final double coeff = base * dense.columnOutputMod[col];
                 final int varBase = col * T;
-                for (int tier : tierIndices) {
-                    coeffs[varBase + tier] += coeff;
-                }
+                for (int t = 0; t < T; t++) coeffs[varBase + t] += coeff;
             }
 
             constraints.add(new LinearConstraint(coeffs, Relationship.GEQ, context.factionDemand[c]));
@@ -58,7 +50,7 @@ public class HardAutarkyConstraint implements CustomConstraint {
     public String getSerializationId() { return SERIAL_ID; }
     public Set<GoalType> getSupportedGoalTypes() { return Set.of(GoalType.MINIMIZE, GoalType.MAXIMIZE); }
     public List<String> getRequiredSegmentIds() {
-        return Arrays.asList("local", "faction");
+        return List.of("faction");
     }
     public List<String> getRequiredObjectiveIds() {
         return Collections.emptyList();

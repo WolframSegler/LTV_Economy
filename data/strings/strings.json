@@ -704,12 +704,13 @@
         "uiGoalParamTargetAmount": "Target amount",
         "uiGoalParamShortfallPenalty": "Shortfall penalty",
         "uiGoalParamExportTargetAmount": "Export target amount",
-        "uiGoalParamUnderProductionPenalty": "Under-production penalty",
+        "uiGoalParamGrossPenalty": "Gross Coverage Penalty",
+        "uiGoalParamNetPenalty": "Net Coverage Penalty",
         "uiGoalParamValueMetric": "Value metric",
         "uiGoalParamDiscountStrength": "Discount strength",
         "uiGoalParamTargetFraction": "Target (ratio of global demand)",
         "uiGoalParamValueMetricBaseValue": "Base value",
-        "uiGoalParamValueMetricProductionMargin": "Production margin",
+        "uiGoalParamValueMetricRoVC": "Labor Share",
         "uiTpTitleTransferToFactionInventory": "Transfer to Faction Hangar",
         "uiTpTransferToFactionInventoryTxt1": "Strip this ship of all its hullmods and weapons, and transfer it to the faction hangar. Built-in hullmods that were installed by you grant %1$s.",
         "uiTpTransferToFactionInventoryTxt2": "This action is permanent and cannot be undone.",
@@ -763,9 +764,9 @@
         "marketEventMiasmaInTheStreetsDesc": "A mysterious sickness spreads through the colony, unsettling the population and disrupting daily life. Its origin is unknown, but the effects are felt by everyone.",
         "marketEventGeneralStrikeDesc": "Picket lines spring up across the colony. Placards read: 'An injury to one is an injury to all.' With the cry 'United we bargain, divided we beg,' workers down tools, freezing production.",
         "workerPlanSelfSufficiencyTitle": "Self-Sufficiency",
-        "workerPlanSelfSufficiencyDesc": "Prioritise meeting faction demand. Leftover workers assigned to cheapest production.",
+        "workerPlanSelfSufficiencyDesc": "Covers faction demand with own production, then exports to cover world demand, favouring labor-intensive, value-dense goods.",
         "workerPlanMaxProfitTitle": "Max Profit",
-        "workerPlanMaxProfitDesc": "Maximise exports of the most valuable commodities up to global demand.",
+        "workerPlanMaxProfitDesc": "Exports the highest-value, value-dense commodities, targeting global demand.",
         "policyExtendedShiftsTitle": "Extended Work Shifts",
         "policyExtendedShiftsDesc": "Management mandates longer work shifts to maximize output. Colonists labor harder, producing more for the market, but the added strain leaves them fatigued and less content.",
         "policyLuddicProphetFestivalTitle": "Festival of the Founding Prophet",
@@ -800,6 +801,7 @@
         "uiTxtSearchShortcutHint": "Ctrl-F to search",
         "uiBtnTitleLogAllScriptsWithDuration": "Log all script durations",
         "uiTitleCustomGoalSupportedTypePrefix": "type",
-        "uiGoalParamProductionBuffer": "Production buffer"
+        "uiGoalParamProductionBuffer": "Production buffer",
+        "uiGoalParamDensityStrength": "Value Density Weight"
     }
 }

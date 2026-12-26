@@ -698,12 +698,13 @@
         "uiGoalParamTargetAmount": "目标数量",
         "uiGoalParamShortfallPenalty": "短缺惩罚",
         "uiGoalParamExportTargetAmount": "出口目标数量",
-        "uiGoalParamUnderProductionPenalty": "生产不足惩罚",
+        "uiGoalParamGrossPenalty": "毛产量保障惩罚",
+        "uiGoalParamNetPenalty": "净产量保障惩罚",
         "uiGoalParamValueMetric": "价值计量方式",
         "uiGoalParamDiscountStrength": "折扣强度",
         "uiGoalParamTargetFraction": "目标（全球需求比例）",
         "uiGoalParamValueMetricBaseValue": "基础价值",
-        "uiGoalParamValueMetricProductionMargin": "生产利润",
+        "uiGoalParamValueMetricRoVC": "劳动份额",
         "uiTpTitleTransferToFactionInventory": "转移至派系机库",
         "uiTpTransferToFactionInventoryTxt1": "卸下该舰船的所有船体插件和武器，并将其转移至派系机库。您安装的内置船体插件可获得 %1$s。",
         "uiTpTransferToFactionInventoryTxt2": "此操作不可逆。",
@@ -763,9 +764,9 @@
         "marketEventMiasmaInTheStreetsDesc": "一种神秘的疾病在殖民地蔓延，令居民感到不安并扰乱日常生活。其来源不明，但每个人都感受到了它的影响。",
         "marketEventGeneralStrikeDesc": "纠察线在殖民地各处涌现。标语上写着：“一人受伤，众人皆伤。”工人们高呼“团结则能谈判，分裂则只能乞求”，放下工具，停产停工。",
         "workerPlanSelfSufficiencyTitle": "自给自足",
-        "workerPlanSelfSufficiencyDesc": "优先满足派系需求。剩余工人分配到最廉价的生产。",
+        "workerPlanSelfSufficiencyDesc": "先以自产满足派系需求，再出口以填补世界需求，优先劳动密集、高价值密度的商品。",
         "workerPlanMaxProfitTitle": "利润最大化",
-        "workerPlanMaxProfitDesc": "在不超过全球需求的范围内，最大化最有价值商品的出口。",
+        "workerPlanMaxProfitDesc": "出口价值最高、价值密度最高的商品，目标为全球需求。",
         "policyExtendedShiftsTitle": "延长工时",
         "policyExtendedShiftsDesc": "管理层强制延长工作班次以最大化产出。殖民者辛勤劳作，为市场生产更多产品，但额外的压力使他们疲惫不堪，满意度降低。",
         "policyLuddicProphetFestivalTitle": "创教先知节",
@@ -800,6 +801,7 @@
         "uiTxtSearchShortcutHint": "按 Ctrl-F 搜索",
         "uiBtnTitleLogAllScriptsWithDuration": "将所有脚本的持续时间记录到日志",
         "uiTitleCustomGoalSupportedTypePrefix": "类型",
-        "uiGoalParamProductionBuffer": "生产缓冲"
+        "uiGoalParamProductionBuffer": "生产缓冲",
+        "uiGoalParamDensityStrength": "价值密度权重"
     }
 }

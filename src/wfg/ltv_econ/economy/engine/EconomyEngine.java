@@ -175,7 +175,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
         mLoop.mainLoop(true, true);
     }
 
-    public final boolean ismMainLoopExecutorRunning() {
+    public final boolean isMainLoopExecutorRunning() {
         return mMainLoopExecutorRunning;
     }
 
