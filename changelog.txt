@@ -8,6 +8,7 @@ Version 0.5.3-beta | SAVE COMPATIBLE
 - clicking on ActiveQueue and PlannedOrdersPanels without owning any colonies no longer crashes. (reported by Hunter20nov)
 - Fixed bugs inside the worker allocators.
 - Improved FactionDemandCoverageGoal to have a local tier and use relative slack.
+- Inverted condition bug caused no colony to trade. If your sector is suffering from this problem, re-download.
 
 Version 0.5.2-beta | SAVE COMPATIBLE
 - Added tooltip to industry balancer changes table rows.
