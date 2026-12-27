@@ -1,3 +1,6 @@
+Version 0.5.4-beta | SAVE COMPATIBLE
+- Fixed NPE error inside cargo commodity tooltip.
+
 Version 0.5.3-beta | SAVE COMPATIBLE
 - Switched to NativeUI v0.5.3, previous versions won't work.
 - The effects of wages on the population are now proportional to the employment rate.

@@ -5,8 +5,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Map;
 
-import org.lwjgl.util.vector.Vector2f;
-
 import java.awt.Color;
 
 import com.fs.starfarer.api.Global;
@@ -119,20 +117,18 @@ public final class TooltipUtils {
                     final String quantityLabel = deficitPresent ? NumFormat.engNotate(deficit) : "---";
 
                     final String factionName = market.getFaction().getDisplayName();
-                    String location = str("uiLocationHyperspaceCapitalized");
-                    Color locationColor = gray;
-                    if (market.getStarSystem() != null) {
-                        final StarSystemAPI starSystem = market.getStarSystem();
-                        location = starSystem.getBaseName();
-                        locationColor = starSystem.getStar().getSpec().getIconColor();
-                        locationColor = Misc.setBrightness(locationColor, 235);
-                    }
+                    final String location = market.getStarSystem() == null ?
+                        str("uiLocationHyperspaceCapitalized") : market.getStarSystem().getBaseName();
+                    final Color locationColor = resolveStarSystemColor(market);
 
                     final float distanceToPlayer = Misc.getDistanceToPlayerLY(market.getPrimaryEntity());
 
+                    float price = cell.computeVanillaPrice(econUnit, 0d, true, true, false) / econUnit;
+                    if (cell.mSpec.isPersonnel() && Misc.isExtended()) price *= Global.getSettings().getFloat("ext_personnelSellPriceMult");
+
                     tp.addRow(
                         highlight,
-                        Misc.getDGSCredits(cell.computeVanillaPrice(econUnit, 0d, true, true, false) / econUnit),
+                        Misc.getDGSCredits(price),
                         labelColor,
                         lessThanSymbol + NumFormat.engNotate(target),
                         deficitColor,
@@ -146,15 +142,7 @@ public final class TooltipUtils {
                         Misc.getRoundedValueMaxOneAfterDecimal(distanceToPlayer)
                     );
 
-                    final SpriteElement arrowPanel = new SpriteElement(20, 20, TP_ARROW, null, null);
-
-                    final Vector2f playerLoc = sector.getPlayerFleet().getLocationInHyperspace();
-                    final Vector2f targetLoc = market.getLocationInHyperspace();
-
-                    NativeUiUtils.rotateSprite(playerLoc, targetLoc, arrowPanel.getSprite());
-
-                    final int arrowY = relativeY + rowH * (2 + rowCount) + pad;
-                    tp.addCustom(arrowPanel.wrapDetached(), 0f).getPosition().inTL(610, arrowY);
+                    addArrowRow(tp, sector, market, relativeY, rowH, rowCount, pad);
 
                     ++rowCount;
                     if (rowCount >= rowsPerTable) break;
@@ -194,21 +182,17 @@ public final class TooltipUtils {
                     final boolean hasExcess = excess > 10d;
 
                     final String factionName = market.getFaction().getDisplayName();
-                    String location = str("uiLocationHyperspaceCapitalized");
-                    Color locationColor = gray;
-                    if (market.getStarSystem() != null) {
-                        final StarSystemAPI StarSystem = market.getStarSystem();
-                        location = StarSystem.getBaseName();
-                        final PlanetAPI star = StarSystem.getStar();
-                        locationColor = star.getSpec().getIconColor();
-                        locationColor = Misc.setBrightness(locationColor, 235);
-                    }
+                    final String location = market.getStarSystem() == null ?
+                        str("uiLocationHyperspaceCapitalized") : market.getStarSystem().getBaseName();
+                    final Color locationColor = resolveStarSystemColor(market);
 
                     final float distance = Misc.getDistanceToPlayerLY(market.getPrimaryEntity());
 
+                    final float price = cell.computeVanillaPrice(econUnit, 0d, false, true, false) / econUnit;
+
                     tp.addRow(
                         highlight,
-                        Misc.getDGSCredits(cell.computeVanillaPrice(econUnit, 0d, false, true, false) / econUnit),
+                        Misc.getDGSCredits(price),
                         highlight,
                         availableStr + NumFormat.engNotate(availableValue),
                         hasExcess ? positive : gray,
@@ -222,15 +206,7 @@ public final class TooltipUtils {
                         Misc.getRoundedValueMaxOneAfterDecimal(distance)
                     );
 
-                    final SpriteElement arrowPanel = new SpriteElement(20, 20, TP_ARROW, null, null);
-
-                    final Vector2f playerLoc = sector.getPlayerFleet().getLocationInHyperspace();
-                    final Vector2f targetLoc = market.getLocationInHyperspace();
-
-                    NativeUiUtils.rotateSprite(playerLoc, targetLoc, arrowPanel.getSprite());
-
-                    final int arrowY = relativeY + rowH * (2 + rowCount) + pad;
-                    tp.addCustom(arrowPanel.wrapDetached(), 0f).getPosition().inTL(610, arrowY);
+                    addArrowRow(tp, sector, market, relativeY, rowH, rowCount, pad);
                     NativeUiUtils.resetFlowLeft(tp, hpad);
 
                     rowCount++;
@@ -597,5 +573,24 @@ public final class TooltipUtils {
             int price2 = (int) s2.computeVanillaPrice(econUnit, 0d, false, true, false);
             return Integer.compare(price1, price2);
         };
+    }
+
+    private static final Color resolveStarSystemColor(final MarketAPI market) {
+        if (market == null) return gray;
+        final StarSystemAPI system = market.getStarSystem();
+        if (system == null) return gray;
+        final PlanetAPI star = system.getStar();
+        return star != null ? Misc.setBrightness(star.getSpec().getIconColor(), 235) : gray;
+    }
+
+    private static final void addArrowRow(TooltipMakerAPI tp, SectorAPI sector, MarketAPI market, int relativeY, int rowH, int rowIndex, int pad) {
+        final SpriteElement arrowPanel = new SpriteElement(20, 20, TP_ARROW, null, null);
+        NativeUiUtils.rotateSprite(
+            sector.getPlayerFleet().getLocationInHyperspace(),
+            market.getLocationInHyperspace(),
+            arrowPanel.getSprite()
+        );
+        final int arrowY = relativeY + rowH * (2 + rowIndex) + pad;
+        tp.addCustom(arrowPanel.wrapDetached(), 0f).getPosition().inTL(610, arrowY);
     }
 }
