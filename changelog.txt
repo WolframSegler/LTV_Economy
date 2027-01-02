@@ -1,5 +1,9 @@
 Version 0.5.4-beta | SAVE COMPATIBLE
 - Fixed NPE error inside cargo commodity tooltip.
+- Fixed Industry Balancer not getting shown at the start of a game.
+- LTV now works with colonies without the population industry.
+- A portion of the goods sold to the military market and black market also makes their way to the colony stockpiles now. The ratio is lower for the black market.
+- Fixed order of operations bug inside economy main loop.
 
 Version 0.5.3-beta | SAVE COMPATIBLE
 - Switched to NativeUI v0.5.3, previous versions won't work.

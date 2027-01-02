@@ -19,7 +19,7 @@ import wfg.ltv_econ.economy.registry.WorkerRegistry;
 
 public class LtvEconSaveData implements Serializable {
     private static final String LtvEconSaveDataSerialID = "ltv_econ_save_data_id"; 
-    private static LtvEconSaveData instance;
+    private static LtvEconSaveData sInstance;
 
     // SERIALIZABLE DATA
     public final PlayerFactionSettings playerFactionSettings;
@@ -34,7 +34,7 @@ public class LtvEconSaveData implements Serializable {
     public transient SystemDangerCache systemDangerCache;
 
     private LtvEconSaveData() {
-        instance = this;
+        sInstance = this;
         playerFactionSettings = new PlayerFactionSettings();
         workerRegistry = new WorkerRegistry();
         poolRegistry = new WorkerPoolRegistry();
@@ -48,7 +48,7 @@ public class LtvEconSaveData implements Serializable {
         systemDangerCache = new SystemDangerCache();
     }
 
-    public static final LtvEconSaveData loadInstance(boolean forceRefresh, boolean newGame) {
+    public static final LtvEconSaveData loadInstance(boolean newGame) {
         StaticData.resetData();
 
         final SectorAPI sector = Global.getSector();
@@ -57,15 +57,16 @@ public class LtvEconSaveData implements Serializable {
             LtvEconSaveDataSerialID
         );
 
-        if (data == null || forceRefresh) {
+        if (data == null) {
             data = new LtvEconSaveData();
+            sector.getPersistentData().put(LtvEconSaveDataSerialID, data);
 
             if (settings.isDevMode()) {
                 Global.getLogger(EconomyEngine.class).info("LtvEconomySaveData constructed");
             }
         }
         data.setTransientData();
-        instance = data;
+        sInstance = data;
 
         // SETUP
         if (EconConfig.ASSIGN_WORKERS_ON_LOAD || newGame) {
@@ -93,16 +94,12 @@ public class LtvEconSaveData implements Serializable {
         return data;
     }
 
-    public static final void saveInstance() {
-        Global.getSector().getPersistentData().put(LtvEconSaveDataSerialID, instance);
-    }
-
     public static final LtvEconSaveData instance() {
-        if (instance == null) LtvEconSaveData.loadInstance(false, false);
-        return instance;
+        if (sInstance == null) LtvEconSaveData.loadInstance(false);
+        return sInstance;
     }
 
     public static boolean isInitialized() {
-        return instance != null;
+        return sInstance != null;
     }
 }

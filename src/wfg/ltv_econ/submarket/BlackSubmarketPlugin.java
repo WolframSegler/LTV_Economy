@@ -6,17 +6,29 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignUIAPI.CoreUITradeMode;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.CoreUIAPI;
+import com.fs.starfarer.api.campaign.PlayerMarketTransaction;
 import com.fs.starfarer.api.campaign.econ.CommodityOnMarketAPI;
 import com.fs.starfarer.api.impl.campaign.CoreCampaignPluginImpl;
 import com.fs.starfarer.api.impl.campaign.submarkets.BlackMarketPlugin;
 import com.fs.starfarer.api.util.Misc;
 
+import wfg.ltv_econ.config.EconConfig;
+
 public class BlackSubmarketPlugin extends BlackMarketPlugin {
 	
 	@Override
 	public int getStockpileLimit(CommodityOnMarketAPI com) {
-        return OpenSubmarketPlugin.getStockpileLimit(com, market, submarket, true);
+        return SubmarketHelpers.getStockpileLimit(com, market, submarket, true);
 	}
+
+    @Override
+    public void reportPlayerMarketTransaction(PlayerMarketTransaction transaction) {
+		super.reportPlayerMarketTransaction(transaction);
+        if (market.isPlayerOwned()) return;
+
+        final float ratio = 0.5f * EconConfig.OPEN_MARKET_TO_STOCKPILES_RATIO;
+        SubmarketHelpers.addPortionOfTransactionToCommodityCell(transaction, ratio);
+    }
 	
 	@Override 
 	public String getTooltipAppendix(CoreUIAPI ui) {

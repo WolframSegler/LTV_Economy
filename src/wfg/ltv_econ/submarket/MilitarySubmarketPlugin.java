@@ -1,7 +1,5 @@
 package wfg.ltv_econ.submarket;
 
-import static wfg.ltv_econ.constant.strings.Income.PLAYER_MARKET_TRANSACTION_KEY;
-import static wfg.ltv_econ.constant.strings.Income.getDesc;
 import static wfg.ltv_econ.constant.strings.LocalizedStrings.*;
 
 import com.fs.starfarer.api.campaign.CampaignUIAPI.CoreUITradeMode;
@@ -10,22 +8,23 @@ import com.fs.starfarer.api.campaign.PlayerMarketTransaction;
 import com.fs.starfarer.api.campaign.RepLevel;
 import com.fs.starfarer.api.campaign.econ.CommodityOnMarketAPI;
 
-import wfg.ltv_econ.economy.registry.MarketFinanceRegistry;
+import wfg.ltv_econ.config.EconConfig;
 
 public class MilitarySubmarketPlugin extends com.fs.starfarer.api.impl.campaign.submarkets.MilitarySubmarketPlugin {
 		
 	@Override
     public void reportPlayerMarketTransaction(PlayerMarketTransaction transaction) {
 		super.reportPlayerMarketTransaction(transaction);
+        if (market.isPlayerOwned()) return;
 
-        MarketFinanceRegistry.instance().getLedger(market.getId()).add(
-			PLAYER_MARKET_TRANSACTION_KEY, -transaction.getCreditValue(), getDesc(PLAYER_MARKET_TRANSACTION_KEY)
-		);
+        SubmarketHelpers.addCreditsToLedgerFromTransactionWithTariffs(this, transaction);
+
+        SubmarketHelpers.addPortionOfTransactionToCommodityCell(transaction, EconConfig.OPEN_MARKET_TO_STOCKPILES_RATIO);
     }
 	
 	@Override
 	public int getStockpileLimit(CommodityOnMarketAPI com) {
-        return OpenSubmarketPlugin.getStockpileLimit(com, market, submarket, false);
+        return SubmarketHelpers.getStockpileLimit(com, market, submarket, false);
 	}
 	
     @Override

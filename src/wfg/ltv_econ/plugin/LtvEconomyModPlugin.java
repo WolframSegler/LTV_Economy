@@ -76,7 +76,7 @@ public class LtvEconomyModPlugin extends BaseModPlugin {
 
     @Override
     public void onGameLoad(boolean newGame) {
-        final LtvEconSaveData data = LtvEconSaveData.loadInstance(false, newGame);
+        final LtvEconSaveData data = LtvEconSaveData.loadInstance(newGame);
 
         final ListenerManagerAPI listenerManager = Global.getSector().getListenerManager();
 
@@ -92,11 +92,6 @@ public class LtvEconomyModPlugin extends BaseModPlugin {
             for (int i = 0; i < 7; i++) data.economyEngine.realAdvance();
             data.economyEngine.fakeAdvanceWithAssignWorkers();
         }
-    }
-
-    @Override
-    public void beforeGameSave() {
-        LtvEconSaveData.saveInstance();
     }
 
     private static final void addManufacturingToMarkets() {

@@ -93,6 +93,8 @@ public class EconomyLoop {
             if (engine.mCyclesSinceWorkerAssign >= EconConfig.WORKER_ASSIGN_INTERVAL || forceWorkerAssignment) {
                 WorkerRegistry.instance().resetWorkersAssigned(false);
                 engine.mComDomains.values().parallelStream().forEach(CommodityDomain::update);
+                applyServiceSectorEffects(); // resets the effects
+
                 assignWorkers();
                 applyServiceSectorEffects(); // run before player faction plan so that the player allocator sees the modified demand values.
                 
@@ -220,7 +222,7 @@ public class EconomyLoop {
         for (Map.Entry<MarketAPI, float[]> entry : assignedWorkersPerMarket.singleEntrySet()) {
             final MarketAPI market = entry.getKey();
             final String marketID = market.getId();
-            final IndustryWorkerData popData = reg.getForceRegisterData(marketID, Industries.POPULATION);
+            final IndustryWorkerData popData = market.hasIndustry(Industries.POPULATION) ? reg.getForceRegisterData(marketID, Industries.POPULATION) : null;
             final WorkerPool cond = WorkerPoolRegistry.get(market);
             final float[] assignments = entry.getValue();
             final long totalWorkers = cond.getWorkerPool();
@@ -237,7 +239,7 @@ public class EconomyLoop {
                 data.setRatioForOutput(indAndOutputID[1], ratio);
             }
 
-            if (remaining <= 0f) continue; // Service sectors
+            if (remaining <= 0f || popData == null) continue; // Service sectors
 
             final String[] serviceOrder = {
                 SERVICE_LOGISTICS,
@@ -707,6 +709,7 @@ public class EconomyLoop {
     }
 
     final void applyServiceSectorEffectsToMarket(MarketAPI market) {
+        if (!market.hasIndustry(Industries.POPULATION)) return;
         final String marketID = market.getId();
         if (!engine.mRegisteredMarkets.contains(marketID)) return;
 

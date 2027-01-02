@@ -366,10 +366,10 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
     }
 
     public final void applyPopulationStabilityMods(Industry ind) {
+        if (!ind.getSpec().getTags().contains(Industries.POPULATION)) return;
         final MarketAPI market = ind.getMarket();
         final String marketID = market.getId();
         if (!mRegisteredMarkets.contains(marketID)) return;
-        if (!ind.getSpec().getTags().contains(Industries.POPULATION)) return;
 
         final String popID = "ind_" + Industries.POPULATION + "_";
         final CommodityCell domCell = getComCell(Commodities.DOMESTIC_GOODS, marketID);
@@ -690,7 +690,7 @@ public class EconomyEngine implements Serializable, EveryFrameScript, PlayerColo
             final long pop = (long) Math.pow(10d, market.getSize());
             npcPops[i] = pop;
             totalPop += pop;
-            totalNpcCredits += EconomyEngine.instance().getCredits(market);
+            totalNpcCredits += getCredits(market);
         }
 
         final long targetMoney = (long)(totalPop * EconConfig.avg_wage);

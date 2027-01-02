@@ -26,8 +26,7 @@ public final class ConfigLunaSettingsListener implements LunaSettingsListener {
 
         // REFRESH THE DATA
         if (settings.getCurrentState() == GameState.CAMPAIGN) {
-            LtvEconSaveData.saveInstance();
-            LtvEconSaveData.loadInstance(false, false);
+            LtvEconSaveData.loadInstance(false);
         }
     }
 }
